@@ -53,7 +53,12 @@ The [README table](../README.md#skydive-and-chatgpt-cua) uses the [60-second tes
 
 For local Q5, the [trace](../benchmarks/data/blue-hour.csv) gives 179 GUI inputs over 482.968 seconds (0.371 Hz) and 100 model decisions (0.207 Hz). One decision can produce several inputs. The 3,115 ms mean covers only the 23 single-click turns defined above. It excludes capture time and includes the wait for Ubuntu to return the command result.
 
-These measurements cannot establish a speedup over ChatGPT or a slowdown relative to Skydive. That would require the same moving target, the same clock boundaries and a count of misses on each system.
+Two rows in the comparison derive from mean click latency.
+
+* **Estimated reaction rate** divides 1,000 by the mean click latency in milliseconds. For Q5, `1,000 / 3,115 ≈ 0.32 Hz`. The observed 0.37 Hz includes typing, shortcuts and batched inputs across the full session.
+* **Reaction speed vs. Q5** divides Q5’s mean latency by each system’s mean latency. For Skydive Default, `3,115 / 276 ≈ 11.3×`. This describes the ratio of the reported means. A head-to-head speed test would require identical targets, timing boundaries and rules for counting misses.
+
+The screen input row describes what the model sees. [Skydive streams video to the model](https://openai.com/index/meet-skydive/). Open Skydive streams the VM to the browser, while the model receives individual screenshots or shell output. After [setup](setup.md), local inference and tasks that use only guest applications can run without an internet connection.
 
 ## The second Writer click
 

@@ -61,16 +61,20 @@ This small test cannot establish an accuracy difference. [All four models, tasks
 
 ### Skydive and ChatGPT CUA
 
-In [OpenAI’s moving-target test](https://openai.com/index/meet-skydive/), Skydive reacted **17× faster on Default** and **26× faster on Fastest** than ChatGPT computer use (CUA) on Fast. The comparison with local Q5 is approximate. Our [100-decision run](docs/experiment.md#blue-hour) mixed clicks, typing and shortcuts across five desktop tasks.
+[OpenAI](https://openai.com/index/meet-skydive/) tested ChatGPT computer use (CUA) and Skydive on a moving target. We timed 23 single-click turns during [five desktop tasks](docs/experiment.md#blue-hour). The speed ratios are approximate because the workloads and timing methods differ.
 
-| System | Observed inputs | Rate (Hz) | Mean click latency |
-| --- | ---: | ---: | ---: |
-| ChatGPT computer use (Fast) | 12 hits in 60 s | 0.20 | 4,656 ms |
-| Skydive (Default) | 210 hits in 60 s | 3.50 | 276 ms |
-| Skydive (Fastest) | 322 hits in 60 s | 5.37 | 178 ms |
-| **Open Skydive (local Q5)** | **179 GUI inputs in 483 s** | **0.37** | **3,115 ms** |
+| Metric | ChatGPT CUA (Fast) | **Open Skydive Q5** | Skydive Default | Skydive Fastest |
+| --- | --- | --- | --- | --- |
+| Model | GPT-6.1 Terra | **Mage-VL-Cowork** | GPT-6.1 Terra | GPT-6.1 Terra |
+| Mean click latency | 4,656 ms | **3,115 ms** | 276 ms | 178 ms |
+| Est. reaction rate | 0.21 Hz | **0.32 Hz** | 3.62 Hz | 5.62 Hz |
+| Reaction speed vs. Q5 | 0.67× | **1×** | 11.3× | 17.5× |
+| Observed input rate | 0.20 Hz | **0.37 Hz** | 3.50 Hz | 5.37 Hz |
+| Screen input | Screenshots | **Screenshots** | Continuous video | Continuous video |
+| Inference | Cloud | **Local RTX 5070 Ti** | Cloud | Cloud |
+| Works offline | No | **Yes, after setup** | No | No |
 
-OpenAI timed how long it took to click a newly visible target. We timed 23 single-click turns from the recorded screenshot until Ubuntu acknowledged the command. At 186 tokens/s, generation accounted for 32% of that time. [Sources and timing breakdown](docs/experiment.md#click-speed-comparison)
+**Reaction rate** is the inverse of mean click latency. **Observed input rate** counts actual inputs per second. OpenAI counted target hits. We counted 179 GUI inputs in 483 seconds, including clicks, typing and shortcuts. [Sources and calculations](docs/experiment.md#click-speed-comparison)
 
 ## Architecture
 
