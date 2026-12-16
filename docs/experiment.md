@@ -1,10 +1,31 @@
-# Reproducing the Blue Hour run
+# Benchmark results
 
-Two experiments are possible. The first reproduces arithmetic exactly. The second asks the model to do the work again and can take a different path.
+Run `python -m benchmarks` to recalculate both tables without installing a model. For new trials, use the installed Python environment and power off any interactive desktop first. The recorded reference timings are from Windows on an RTX 5070 Ti. Linux runtime checks are reported separately.
 
-## Audit the recorded timings
+## Quantization
 
-Run `python -m benchmarks` from the project root. It reads [one row per decision](../benchmarks/data/blue-hour.csv). The public CSV leaves out text, filenames, key values, commands, screenshots, user IDs and absolute timestamps. Times are integer milliseconds from the start of the recording.
+Each suite launches five fresh offline guests. The timer starts after boot and model startup. Checks inspect the resulting windows or files. Every profile uses the BF16 vision projector, direct screen capture, the initial observation in history and n-gram lookup. The runs are historical observations from the same tuning experiment, before later changes to the controller.
+
+| Weights | Suite 1 | Suite 2 | Suite 3 | Median | Passed |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Q4_K_M | 44.77 s | — | — | 44.77 s | 4/5 |
+| Q5_K_M | 49.17 s | 55.61 s | 48.28 s | **49.17 s** | 15/15 |
+| Q6_K | 67.53 s | — | — | 67.53 s | 5/5 |
+| Q8_0 | 62.99 s | 75.69 s | 64.59 s | **64.59 s** | 15/15 |
+
+Q5 saved 15.42 s at the median versus Q8, a 23.9% reduction. The prompt, number of model decisions and application timing all affect wall time. Q4's original exact-text check failed. Two isolated retries passed after the checker recognized both editor names. The data cannot establish that quantization caused the original failure. The [per-task CSV](../benchmarks/data/desktop.csv) labels these extra rows `recheck` and excludes them from the suite median.
+
+To repeat Q5 and Q8, install with `--extra-quants` and run the following from the repo root. Use the virtual environment under `.venv` on Linux or `%LOCALAPPDATA%\\Mage-VL-Cowork\\venv` on Windows.
+
+```sh
+python -m benchmarks.desktop --models Q5 Q8 --record-capture --lookup --rounds 3 --tag compare01
+```
+
+Use `--models Q4` for the smaller checkpoint. For Q6 build the additional weights once with `python -m installer.quantize Q6_K`. The five tasks open Files at Home, enter exact editor text, open Documents, create and check a file using Bash, and launch Calculator. Each suite writes a new JSONL file under `desktop/trials`.
+
+## Blue Hour
+
+The separate 100-decision run used a single guest. Its [numeric trace](../benchmarks/data/blue-hour.csv) leaves out text, filenames, key values, commands, screenshots, user IDs and absolute timestamps. Times are integer milliseconds from the start of the recording.
 
 | Task attempted | Decisions | End state in the log |
 | --- | ---: | --- |
@@ -37,6 +58,18 @@ The CSV records server prefill and decode counters for the final generation of e
 ## Run a fresh trial
 
 Use the [Windows install](setup.md) first. Power off the interactive instance after saving anything important outside the guest. Each trial starts its own VM. The following commands use a new run name and a new export directory to avoid overwriting previous results.
+
+### Linux
+
+```bash
+run="blue-$(date +%Y%m%d-%H%M%S)"
+py=.venv/bin/python
+"$py" -B -u -m benchmarks.record "$run" &&
+"$py" -B -u -m benchmarks.export "$run" "exports/$run" 119 &&
+"$py" -B -m benchmarks --from-export "exports/$run/Decisions.json" --write-csv "exports/$run/metrics.csv"
+```
+
+### Windows
 
 ```powershell
 $py = Join-Path $env:LOCALAPPDATA 'Mage-VL-Cowork\venv\Scripts\python.exe'

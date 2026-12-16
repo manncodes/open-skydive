@@ -1,8 +1,18 @@
 import unittest
-from benchmarks.report import EXAMPLE, load, summarize
+from benchmarks.report import EXAMPLE, load, summarize, desktop_results
 
 
 class TimingTests(unittest.TestCase):
+    def test_published_desktop_results(self):
+        results = desktop_results()
+        self.assertEqual(set(results), {"Q4", "Q5", "Q6", "Q8"})
+        self.assertEqual(
+            [str(results[q][1]) for q in sorted(results)], ["44.766", "49.173", "67.532", "64.594"]
+        )
+        self.assertEqual(results["Q4"][2:], (4, 5))
+        self.assertEqual(results["Q5"][2:], (15, 15))
+        self.assertEqual(results["Q8"][2:], (15, 15))
+
     def test_published_run(self):
         s = summarize(load(EXAMPLE))
         self.assertEqual((s["tasks"], s["decisions"], s["inputs"]), (5, 100, 179))
@@ -31,4 +41,4 @@ class TimingTests(unittest.TestCase):
     def test_missing_decision(self):
         sample = load(EXAMPLE)
         with self.assertRaises(ValueError):
-            summarize(sample[:5]+sample[6:])
+            summarize(sample[:5] + sample[6:])

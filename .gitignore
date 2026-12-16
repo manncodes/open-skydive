@@ -20,6 +20,8 @@ trials/
 *.key
 venv/
 .venv/
+.ruff_cache/
+.pytest_cache/
 __pycache__/
 *.py[cod]
 node_modules/
