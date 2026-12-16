@@ -1,55 +1,91 @@
 # Installation
 
-Choose [Linux](#linux) or [Windows](#windows). Both paths use Python 3.12, a local llama.cpp server, a BF16 vision projector and Q5_K_M language weights built from the pinned BF16 source. The dashboard binds to [127.0.0.1:7861](http://127.0.0.1:7861/).
+Open Skydive runs on x86-64 Windows and Ubuntu. Use a host with a browser, **50 GB of free disk** and enough memory for a 5 GiB guest alongside the model and host OS. The virtual machine uses four virtual CPUs. The default setup downloads roughly 18 GB, including the compressed Ubuntu disk. Extra checkpoints need another 11 GB.
 
-| What you want to run | Requirements |
-| --- | --- |
-| Recalculate the published tables | Any OS, Python 3.10+, `python -m benchmarks` |
-| Unit tests | Git, [uv](https://docs.astral.sh/uv/), curl, internet for first setup |
-| Full interactive desktop | x86-64, 4 guest vCPUs, 5 GiB guest RAM plus host and model memory, roughly 60 GB free disk during installation |
+## Prerequisites
 
-The full installation downloads over 20 GB. Close existing instances before rerunning it. Verified files are reused. No cloud inference key is needed.
+### Windows
 
-## Linux
+Use Windows 11 with virtualization enabled, **Windows Hypervisor Platform** turned on and an NVIDIA driver compatible with CUDA 13.5. Restart if Windows requests it. The reference machine used an RTX 5070 Ti with 16 GB VRAM. Setup leaves Windows features and drivers unchanged.
 
-On Ubuntu x86-64 install the system packages and [uv](https://docs.astral.sh/uv/). QEMU uses KVM when your user can access `/dev/kvm`. Software emulation is slower.
+Install [Git](https://git-scm.com/downloads/win) and [uv](https://docs.astral.sh/uv/getting-started/installation/). Open a new PowerShell window and continue to [Install and launch](#install-and-launch).
+
+### Linux
+
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and the Ubuntu packages below.
 
 ```bash
-sudo apt-get update
-sudo apt-get install -y git curl qemu-system-x86 qemu-utils tesseract-ocr tesseract-ocr-eng
-git clone https://github.com/manncodes/open-skydive.git
-cd open-skydive
-bash installer/linux.sh
-.venv/bin/python -m open_skydive --open
+sudo apt update
+sudo apt install git curl qemu-system-x86 qemu-utils tesseract-ocr tesseract-ocr-eng
 ```
 
-* **CPU** is the default. Inference can take much longer than the GPU measurements in the README.
-* **NVIDIA** is optional. Use `bash installer/linux.sh --backend cuda` with a driver compatible with CUDA 12.8. This backend is experimental. The CPU and CUDA distributions are separate. The installer selects the active distribution.
-* **Tests only** use `bash installer/linux.sh --tests-only`. With the system packages installed, `.venv/bin/python -m tests.linux_runtime` also starts a diskless QEMU instance, captures its VGA output through QMP, runs OCR and checks the CPU llama.cpp executable. Add `--model` for one Q4 prediction on that frame. This downloads about 3.4 GB. Run the smoke test in a separate data directory to leave an existing CUDA setup alone.
+The model runs on the CPU by default. The VM uses KVM when your user can access `/dev/kvm` and software emulation otherwise. [Linux test coverage](experiment.md#linux-host-checks) includes one CPU prediction on Ubuntu 24.04 and 26.04. Full desktop timings are from Windows.
 
-The virtual environment is `.venv/` in the clone. Assets and history are under `${XDG_DATA_HOME:-$HOME/.local/share}/open-skydive`. Choose the same data directory when installing and running. Run `.venv/bin/python -m tests.vm_boot` to test the launch settings with a temporary 32 MiB disk, VNC and direct screen capture. The host needs a graphical browser to use the dashboard. A physical display is unnecessary for the VM.
+## Install and launch
 
-## Windows
+Run the same two commands on either host. uv creates an isolated Python 3.12 environment.
 
-The original desktop run used Windows 11 x64 and an RTX 5070 Ti with 16 GB VRAM. Install Git and [uv](https://docs.astral.sh/uv/). Enable hardware virtualization and **Windows Hypervisor Platform** (WHPX). Restart if Windows requests it. The CUDA 13.5 build needs a compatible NVIDIA driver. The installer leaves drivers and Windows features unchanged.
-
-```powershell
-git clone https://github.com/manncodes/open-skydive.git
-Set-Location open-skydive
-.\Install.cmd
-if ($LASTEXITCODE -eq 0) { .\Start.cmd }
+```sh
+uv tool install --python 3.12 git+https://github.com/manncodes/open-skydive
+open-skydive
 ```
 
-For tests alone, run `.\Install.cmd --tests-only`. The existing per-user data path `%LOCALAPPDATA%\Mage-VL-Cowork` is preserved for earlier installations. That directory contains the Python environment, model and guest disk.
+The first launch shows the data directory and asks before downloading the desktop. Choose **y** to continue. Keep the terminal open. Later launches reuse the installed files. You can run `open-skydive setup` separately to install without starting the VM or waiting for a prompt.
+
+If the shell cannot find `open-skydive`, run `uv tool update-shell` and reopen your terminal. Use `open-skydive --no-browser` to start without opening a tab.
 
 ## First run
 
-1. Wait for the [dashboard](http://127.0.0.1:7861/) to show Ubuntu. Keep the launcher running.
-2. Select **Review** and give the agent a short instruction. For example, **Open Text Editor and type exactly "Hello from Ubuntu". Leave it unsaved.**
-3. Inspect each proposed batch. The agent can run shell commands with guest administrator privileges. New installations start offline. Avoid sensitive information and accounts.
-4. Press **Esc twice** to stop a task. Reset and Power off both discard changes to the guest disk. Closing the browser leaves the service running. [History and controls](controls.md)
+1. Wait for Ubuntu in [the dashboard](http://127.0.0.1:7861/). Select **Settings → Action pace → Review**.
+2. Try [the first task](../README.md#your-first-task). Check the whole batch before approving it. The agent can run shell commands with guest administrator privileges. Avoid sensitive information and accounts.
+3. Press **Esc** twice to stop a task. Closing the tab leaves the service running. **Reset desktop** and **Power off** discard guest files. [History and controls](controls.md)
 
-For Q4 and Q8 comparisons, add `--extra-quants` to either full installation command. If startup fails, check `desktop/vm.log` for QEMU errors and `desktop/cuda.log` for model errors under the data directory. The same log name is used on CPU.
+### Where files live
+
+| Host | Per-user data directory |
+| --- | --- |
+| Windows | `%LOCALAPPDATA%\Mage-VL-Cowork` |
+| Linux | `${XDG_DATA_HOME:-$HOME/.local/share}/open-skydive` |
+
+The launcher shares model files, settings and run history with source installations. On Linux use the same `XDG_DATA_HOME` for setup and launch. If startup fails, check `desktop/vm.log` for QEMU errors and `desktop/cuda.log` for model errors, including CPU runs.
+
+## Model options
+
+The installer fetches [two pinned GGUF files](https://huggingface.co/manncodes/Mage-VL-Cowork-GGUF/tree/814468ca7f5cfa27c6969a30e3a58c2a4f9de23f) and verifies their SHA-256 digests. The 3.16 GB language model generates actions. The 0.66 GB vision projector lets it read screenshots.
+
+| Language weights | File size | Included |
+| --- | ---: | --- |
+| Q4_K_M | 2.72 GB | Optional |
+| Q5_K_M | 3.16 GB | Default |
+| Q6_K | 3.63 GB | Optional |
+| Q8_0 | 4.69 GB | Optional |
+
+These are different quantizations of the same weights. The number approximates the bits used per weight. File size excludes the shared projector, runtime memory and context cache. [Benchmark results](experiment.md#quantization)
+
+To add all three optional checkpoints, power off the desktop first. After restarting, choose **Settings → Model** between tasks.
+
+```sh
+open-skydive setup --extra-quants
+open-skydive
+```
+
+**Experimental Linux CUDA.** With a compatible NVIDIA driver, run `open-skydive setup --backend cuda` before launching. The Linux build targets CUDA 12.8. Include `--backend cuda` when adding checkpoints to keep CUDA active. An explicit Linux setup without that option selects the CPU build.
+
+## From source
+
+Use a checkout for development, tests and [benchmarks](experiment.md). To recalculate the published tables alone, run `python -m benchmarks` in the checkout with Python 3.10 or newer. No model, VM or third-party dependencies are required for that command.
+
+```sh
+git clone https://github.com/manncodes/open-skydive.git
+cd open-skydive
+```
+
+| Host | Install and test | Launch |
+| --- | --- | --- |
+| Windows | `.\Install.cmd` | `.\Start.cmd` |
+| Linux | `bash installer/linux.sh` | `.venv/bin/python -m open_skydive --open` |
+
+Both setup scripts accept `--tests-only` to fetch just the agent and processor assets or `--extra-quants` for all checkpoints. Windows uses the environment under `%LOCALAPPDATA%\Mage-VL-Cowork\venv`. Linux uses `.venv` in the checkout. The [Linux checks](experiment.md#linux-host-checks) exercise QEMU, OCR and inference separately.
 
 ## Credits and scope
 
@@ -58,6 +94,7 @@ Open Skydive is independent of OpenAI and Microsoft. The pinned components are f
 | Component | Upstream |
 | --- | --- |
 | Agent and processor | [Microsoft Mage](https://github.com/microsoft/Mage/tree/ebe8581c2b28581ee204e94685b23dc5f65b3437/mage_vl_cowork/osworld_eval) and [Mage-VL-Cowork](https://huggingface.co/microsoft/Mage-VL-Cowork/tree/6fbe7f91da477c1c73790dbb1f08d001b8626be1) |
-| Inference | [GGUF assets](https://huggingface.co/ggml-org/Mage-VL-Cowork-GGUF/tree/bd54c175044fb33eeb70fbb58242233c61f6a390) and [llama.cpp b13327](https://github.com/ggml-org/llama.cpp/releases/tag/b13327) |
+| Checkpoints | [Open Skydive weights and checksums](https://huggingface.co/manncodes/Mage-VL-Cowork-GGUF) · [Rebuild instructions](https://huggingface.co/manncodes/Mage-VL-Cowork-GGUF#rebuild-q5-or-q6) |
+| Inference | [Upstream GGUF conversion](https://huggingface.co/ggml-org/Mage-VL-Cowork-GGUF/tree/bd54c175044fb33eeb70fbb58242233c61f6a390) and [llama.cpp b13327](https://github.com/ggml-org/llama.cpp/releases/tag/b13327) |
 | Virtual desktop | [OSWorld Ubuntu guest](https://huggingface.co/datasets/xlangai/ubuntu_osworld), [QEMU](https://www.qemu.org/), [Windows build](https://qemu.weilnetz.de/w64/), [7-Zip](https://www.7-zip.org/) |
 | Display and text | [noVNC](https://github.com/novnc/noVNC), [Whisper tiny.en](https://huggingface.co/Systran/faster-whisper-tiny.en), [Tesseract](https://github.com/tesseract-ocr/tesseract) or Windows OCR |

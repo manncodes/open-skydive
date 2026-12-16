@@ -1,64 +1,72 @@
-# Open Skydive
+<h1 align="center">Open Skydive</h1>
 
-Watch a local vision model use an Ubuntu desktop. Pause it, take the mouse, or pick up from a saved run. The controller and model run on the host. Clicks, typing and shell commands run in a disposable VM.
+<p align="center">A local computer-use agent with a live Ubuntu desktop.</p>
 
-[Install](docs/setup.md) · [Controls](docs/controls.md) · [Reproduce results](docs/experiment.md) · [Linux tests](docs/experiment.md#linux-host-checks)
+<p align="center">
+  <a href="#installation">Install</a> ·
+  <a href="docs/controls.md">User guide</a> ·
+  <a href="https://huggingface.co/collections/manncodes/open-skydive-6b2209f245a46c6bd8ed1a0c">Models</a> ·
+  <a href="docs/experiment.md">Benchmarks</a> ·
+  <a href="#architecture">Architecture</a>
+</p>
 
-## Quick start
+Give Open Skydive a task in your browser and watch it use a mouse, keyboard and terminal inside a virtual machine. You can pause, take control or correct the agent mid-task.
 
-Clone this repo and install [uv](https://docs.astral.sh/uv/). The full setup downloads over 20 GB. For the tables alone, run **`python -m benchmarks`** from the repo root with Python 3.10+.
+[Mage-VL-Cowork](https://huggingface.co/microsoft/Mage-VL-Cowork) runs on your computer. The guest starts offline. You don't need an API key.
 
-| Host | Install once | Launch |
-| --- | --- | --- |
-| [Ubuntu x86-64](docs/setup.md#linux) | `bash installer/linux.sh` | `.venv/bin/python -m open_skydive --open` |
-| [Windows 11](docs/setup.md#windows) | `.\Install.cmd` | `.\Start.cmd` |
+## Installation
 
-Linux defaults to CPU inference and uses KVM when available. Linux CUDA is experimental. Windows uses CUDA and WHPX. Start in **Review** mode to check commands. Powering off discards guest files. [Local run history](docs/controls.md) survives the reset.
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and [Git](https://git-scm.com/downloads). Allow **50 GB of free disk space** for the model, Ubuntu image and setup files.
 
-## Tested configurations
+- **[Windows 11](docs/setup.md#windows)** requires an NVIDIA GPU and Windows Hypervisor Platform.
+- **[Ubuntu x86-64](docs/setup.md#linux)** requires QEMU and Tesseract. Inference runs on the CPU by default.
 
-| Host | Unit tests | Runtime evidence |
-| --- | ---: | --- |
-| Windows 11 | 75 passed | Full Ubuntu desktop, RTX 5070 Ti, Q5 |
-| Ubuntu 24.04 | 74 passed, 1 skipped | QEMU, VNC, OCR, Q4 CPU prediction on first attempt |
-| Ubuntu 26.04 | 74 passed, 1 skipped | Same checks, Q4 CPU prediction after two retries |
+Run these commands in PowerShell or a Linux terminal.
 
-Linux skipped the Windows named-pipe test. The Linux jobs used a QEMU boot screen. The full desktop timings below are from Windows. [Model logs](https://github.com/manncodes/open-skydive/actions/runs/49711299037) · [VM checks](https://github.com/manncodes/open-skydive/actions/runs/49711573343)
+```sh
+uv tool install --python 3.12 git+https://github.com/manncodes/open-skydive
+open-skydive
+```
 
-## Q5 vs. Q8
+The first launch asks before downloading the desktop and model. After setup, run `open-skydive` from any folder. [Installation guide](docs/setup.md)
 
-Five tasks on an RTX 5070 Ti, each in a fresh Ubuntu guest. Q5 finished the suite **24% sooner** than Q8 at the median. Both passed all 15 checks.
+## Your first task
 
-| Weights | Complete suites | Median suite time | Checks passed |
+Open [the dashboard](http://127.0.0.1:7861/), choose **Settings → Action pace → Review**, and try this prompt.
+
+> Open Text Editor, type exactly “Hello from Ubuntu” on one line, and leave the document open.
+
+Check the proposed actions before selecting **Run this step**. Press **Esc** twice to stop. Open **Activity** to compare what the model proposed with what actually ran.
+
+**Reset** and **Power off** discard guest files. [Saved runs](docs/controls.md#resume-and-privacy) keep a local history of the task.
+
+## Model weights
+
+Open Skydive installs **Q5** by default. Q4, Q5, Q6 and Q8 are compressed versions of the same model. This compression, called *quantization*, trades numerical precision for lower memory use. The number is roughly how many bits each weight uses. All four share the same vision component for reading screenshots.
+
+[Download the weights](https://huggingface.co/manncodes/Mage-VL-Cowork-GGUF) · [Switch models](docs/setup.md#model-options)
+
+## Performance
+
+We timed five desktop tasks on a Windows 11 host with an RTX 5070 Ti. Each task started in a fresh Ubuntu guest. Across three runs, **Q5 cut median suite time by 24%** compared with Q8.
+
+| Model | Weight file | Median time for five tasks | Checks passed |
 | --- | ---: | ---: | ---: |
-| Q4_K_M | 1 | 44.77 s | 4 / 5 |
-| **Q5_K_M** | **3** | **49.17 s** | **15 / 15** |
-| Q6_K | 1 | 67.53 s | 5 / 5 |
-| Q8_0 | 3 | 64.59 s | 15 / 15 |
+| Q5 · default | 3.16 GB | **49.17 s** | 15 / 15 |
+| Q8 | 4.69 GB | 64.59 s | 15 / 15 |
 
-Q4's editor check was inconclusive. Two isolated retests passed after the checker was updated. These samples are too small to establish an accuracy difference. [Tasks and raw measurements](docs/experiment.md#quantization)
+This small test cannot establish an accuracy difference. [All four models, tasks and raw results](docs/experiment.md#quantization) · [Linux validation](docs/experiment.md#linux-host-checks)
 
-## Why did it click twice?
+In a separate [100-decision run](docs/experiment.md#blue-hour), Ubuntu accepted 179 GUI inputs in 483 seconds. Across 23 single-click turns, the model generated 186 tokens per second, yet each click took **3.12 seconds** on average. [Where the time went](docs/experiment.md#the-second-writer-click)
 
-In a separate run I watched the agent launch Writer twice. The blank document was already on my screen. The model was still looking at a screenshot of Files.
+## Architecture
 
-![Turn 5, from the stale screenshot to the repeated launch, and mean latency across 23 single-click turns](docs/figures/click-latency.png)
+The browser streams the desktop continuously. The [agent](open_skydive/agent.py) sees a screenshot or command output at each turn. The [controller](open_skydive/server.py) checks the proposed actions before the [VM driver](open_skydive/vm.py) executes them in Ubuntu.
 
-Across the 23 single-click turns, the model decoded **186 tokens/s**. Generating tokens took 32% of the time. Processing the prompt took 43%. Doubling only decode speed would save about half a second per click.
+![The browser, controller, local model, action checks, Ubuntu VM and saved history on the GPU configuration](docs/figures/architecture.png)
 
-| Blue Hour session | Result |
-| --- | ---: |
-| Five prompts, one desktop | 482.97 s |
-| Model decisions | 100 · 0.207 Hz |
-| GUI inputs | 179 · 0.371 Hz |
-| Single-click latency | 3.115 s mean · 3.297 s median |
+[Editable diagrams](docs/figures) · [Development setup](docs/setup.md#from-source) · [Reproduce the benchmarks](docs/experiment.md)
 
-Two tasks ended in self-reported success, two were unverified and the last hit the recording limit. The agent used the shell despite GUI-only instructions. [Method and trace](docs/experiment.md)
+## Acknowledgments
 
-## How it works
-
-![Browser, Python agent loop, local inference, QEMU desktop and saved history](docs/figures/architecture.png)
-
-[Agent loop](open_skydive/agent.py) · [VM driver](open_skydive/vm.py) · [Run history](open_skydive/history.py) · [Editable diagrams](docs/figures)
-
-An independent project inspired by [OpenAI’s Skydive](https://openai.com/index/meet-skydive/) and built on [Mage-VL-Cowork](https://huggingface.co/microsoft/Mage-VL-Cowork). No affiliation with either company. [Credits and dependencies](docs/setup.md#credits-and-scope).
+Open Skydive is an independent project inspired by [OpenAI’s Skydive](https://openai.com/index/meet-skydive/). It builds on [Mage](https://github.com/microsoft/Mage), [llama.cpp](https://github.com/ggml-org/llama.cpp) and the [OSWorld](https://github.com/xlang-ai/OSWorld) desktop. [Component credits and licenses](docs/setup.md#credits-and-scope)

@@ -1,32 +1,14 @@
 # Benchmark results
 
-Run `python -m benchmarks` to recalculate both tables without installing a model. For new trials, use the installed Python environment and power off any interactive desktop first. The recorded reference timings are from Windows on an RTX 5070 Ti. Linux runtime checks are reported separately.
+The desktop trials used Windows 11 and an RTX 5070 Ti. The [Linux checks](#linux-host-checks) cover the VM, display and a CPU model turn on two Ubuntu releases.
 
-## Linux host checks
+From a [source checkout](setup.md#from-source), run `python -m benchmarks` to recompute the timings from the published CSV files. For new trials, use the checkout's Python environment and power off the interactive desktop first.
 
-On both Ubuntu runners, QEMU booted with a disposable empty disk using the app's launch flags. The test checked the VNC greeting, WebSocket listener, direct screen capture and the unchanged backing disk. A separate diskless QEMU instance supplied a 720 × 400 boot frame for OCR and one real CPU model turn. The model did not receive a scripted answer.
-
-| Host | Tests passed / skipped | Q4 turn | Rejected proposals | Final proposal |
-| --- | ---: | ---: | ---: | --- |
-| [Ubuntu 24.04](https://github.com/manncodes/open-skydive/actions/runs/49711299037/job/153132217978) | 74 / 1 | 70.67 s | 0 | Request a screenshot |
-| [Ubuntu 26.04](https://github.com/manncodes/open-skydive/actions/runs/49711299037/job/153132218310) | 74 / 1 | 98.33 s | 2 | Request a screenshot |
-
-Both hosts skipped one Windows pipe race test. [Windows CI](https://github.com/manncodes/open-skydive/actions/runs/49711299037/job/153132218322) passed all 75. The [VM checks](https://github.com/manncodes/open-skydive/actions/runs/49711573343) used software emulation on Linux. The model test uses Q4_K_M, an 8K context and a BF16 projector. It times one prediction including any retries after loading the model. These are single observations on different shared runners. They cannot establish a distribution speed ranking.
-
-**What failed on 26.04?** The [first harness](https://github.com/manncodes/open-skydive/actions/runs/49710692863/job/153130251437) called the model without the interactive controller's validation callback. The parser rejected an incomplete action batch. With the controller's normal streamed generation and retry logic enabled, the next run encountered malformed JSON, then an incomplete batch. It retried against the same frame and returned a valid screenshot request. Neither rejected proposal ran.
-
-The Linux check verifies the observation-to-proposal path. The request asked the agent to describe the screen and finish. Requesting another screenshot left that goal incomplete. No input was dispatched. Full OSWorld task completion and NVIDIA inference on Linux remain untested.
-
-To repeat on Linux, [install the system packages](setup.md#linux). From a clean clone use a separate data directory so the test cannot replace an existing inference backend.
-
-```bash
-export XDG_DATA_HOME="$(mktemp -d)"
-bash installer/linux.sh --tests-only
-.venv/bin/python -m tests.vm_boot
-.venv/bin/python -m tests.linux_runtime --model
-```
+[Model comparison](#quantization) · [100 decisions](#blue-hour) · [Click latency](#the-second-writer-click) · [Run your own trial](#run-a-fresh-trial)
 
 ## Quantization
+
+**What varies?** Each row uses a different [quantization](setup.md#model-options) of Mage-VL-Cowork. Q4 uses the least space and Q8 retains the most precision of the four. The five tasks open Files at Home, enter exact editor text, open Documents, create and check a file using Bash, and launch Calculator.
 
 Each suite launches five fresh offline guests. The timer starts after boot and model startup. Checks inspect the resulting windows or files. Every profile uses the BF16 vision projector, direct screen capture, the initial observation in history and n-gram lookup. The runs are historical observations from the same tuning experiment, before later changes to the controller.
 
@@ -39,13 +21,13 @@ Each suite launches five fresh offline guests. The timer starts after boot and m
 
 Q5 saved 15.42 s at the median versus Q8, a 23.9% reduction. The prompt, number of model decisions and application timing all affect wall time. Q4's original exact-text check failed. Two isolated retries passed after the checker recognized both editor names. The data cannot establish that quantization caused the original failure. The [per-task CSV](../benchmarks/data/desktop.csv) labels these extra rows `recheck` and excludes them from the suite median.
 
-To repeat Q5 and Q8, install with `--extra-quants` and run the following from the repo root. Use the virtual environment under `.venv` on Linux or `%LOCALAPPDATA%\Mage-VL-Cowork\venv` on Windows.
+To repeat Q5 and Q8, run the [source installer](setup.md#from-source) with `--extra-quants` and run the following from the repo root. Use the virtual environment under `.venv` on Linux or `%LOCALAPPDATA%\Mage-VL-Cowork\venv` on Windows.
 
 ```sh
 python -m benchmarks.desktop --models Q5 Q8 --record-capture --lookup --rounds 3 --tag compare01
 ```
 
-Use `--models Q4` for the smaller checkpoint. For Q6 build the additional weights once with `python -m installer.quantize Q6_K`. The five tasks open Files at Home, enter exact editor text, open Documents, create and check a file using Bash, and launch Calculator. Each command writes a new JSONL file under `desktop/trials`.
+Use `--models Q4 Q6` to test the other two checkpoints. The published Q6 file was rebuilt after the original run from the same verified BF16 source using the same settings. The original Q6 file is no longer available for a byte-level comparison. Each command writes a new JSONL file under `desktop/trials`.
 
 ## Blue Hour
 
@@ -79,6 +61,32 @@ The CSV records server prefill and decode counters for the final generation of e
 
 [OpenAI measured Skydive](https://openai.com/index/meet-skydive/) by timing clicks in response to new visual information. Our single-click turns came from desktop tasks involving applications and accumulated context. The two tests answer different questions. A fair comparison would run both agents on the same moving target, measure from target appearance to the correct click, and count misses. The 0.371 Hz figure is the rate of mixed GUI inputs over the whole session.
 
+## Linux host checks
+
+The counts in this table describe the linked inference runs. [Current CI](https://github.com/manncodes/open-skydive/actions/workflows/checks.yml) also tests the packaged launcher and checkpoint selection.
+
+On both Ubuntu runners, QEMU booted with a disposable empty disk using the app's launch flags. The test checked the VNC greeting, WebSocket listener, direct screen capture and the unchanged backing disk. A separate diskless QEMU instance supplied a 720 × 400 boot frame for OCR and one real CPU model turn. The model did not receive a scripted answer.
+
+| Host | Tests passed / skipped | Q4 turn | Rejected proposals | Final proposal |
+| --- | ---: | ---: | ---: | --- |
+| [Ubuntu 24.04](https://github.com/manncodes/open-skydive/actions/runs/49711299037/job/153132217978) | 74 / 1 | 70.67 s | 0 | Request a screenshot |
+| [Ubuntu 26.04](https://github.com/manncodes/open-skydive/actions/runs/49711299037/job/153132218310) | 74 / 1 | 98.33 s | 2 | Request a screenshot |
+
+Both hosts skipped one Windows pipe race test. [Windows CI](https://github.com/manncodes/open-skydive/actions/runs/49711299037/job/153132218322) passed all 75. The [VM checks](https://github.com/manncodes/open-skydive/actions/runs/49711573343) used software emulation on Linux. The model test uses Q4_K_M, an 8K context and a BF16 projector. It times one prediction including any retries after loading the model. These are single observations on different shared runners. They cannot establish a distribution speed ranking.
+
+**What failed on 26.04?** The [first harness](https://github.com/manncodes/open-skydive/actions/runs/49710692863/job/153130251437) called the model without the interactive controller's validation callback. The parser rejected an incomplete action batch. With the controller's normal streamed generation and retry logic enabled, the next run encountered malformed JSON, then an incomplete batch. It retried against the same frame and returned a valid screenshot request. Neither rejected proposal ran.
+
+The Linux check verifies the observation-to-proposal path. The request asked the agent to describe the screen and finish. Requesting another screenshot left that goal incomplete. No input was dispatched. Full OSWorld task completion and NVIDIA inference on Linux remain untested.
+
+To repeat on Linux, [install the system packages](setup.md#linux). From a clean clone use a separate data directory so the test cannot replace an existing inference backend.
+
+```bash
+export XDG_DATA_HOME="$(mktemp -d)"
+bash installer/linux.sh --tests-only
+.venv/bin/python -m tests.vm_boot
+.venv/bin/python -m tests.linux_runtime --model
+```
+
 ## Run a fresh trial
 
 Complete the [host setup](setup.md) first. Power off the interactive instance after saving anything important outside the guest. Each trial starts its own VM. Use a new run name and a new export directory to avoid overwriting previous results.
@@ -108,7 +116,7 @@ if ($LASTEXITCODE) { throw 'Export failed' }
 
 [The recorder](../benchmarks/record.py) queues the same prompts in order. It launches a clean offline guest, synchronizes the two clocks and starts a guest-only X11 recording. No input from a person was added to the reference run. It attempts up to 100 decisions across the queue with a 740-second task timeout. The number of prompts reached and the actual action sequence can change across runs. The normal dashboard has no default step limit.
 
-The original experiment ran on an RTX 5070 Ti, Windows x64, 1920 × 1080 Ubuntu, Q5_K_M, BF16 vision, a 16,384-token context, prompt lookup, greedy first attempts and repetition checks off. Q5 was built from the pinned BF16 GGUF with llama.cpp b13327 using six quantization threads. The reference Q5 SHA-256 was `47992b8d8822e924adc9d2378e2e4ba3d8e11ae19ce68d0daf1e9764bdb5e635`. The installer prints the local digest so you can compare. Hardware, scheduling, app state, retries and quantization can affect results.
+The original experiment ran on an RTX 5070 Ti, Windows x64, 1920 × 1080 Ubuntu, Q5_K_M, BF16 vision, a 16,384-token context, prompt lookup, greedy first attempts and repetition checks off. Q5 was built from the pinned BF16 GGUF with llama.cpp b13327 using six quantization threads. The reference Q5 SHA-256 was `47992b8d8822e924adc9d2378e2e4ba3d8e11ae19ce68d0daf1e9764bdb5e635`. The installer downloads the [published checkpoint](https://huggingface.co/manncodes/Mage-VL-Cowork-GGUF) and verifies this digest. Hardware, scheduling, app state, retries and quantization can affect results.
 
 The raw capture lives in `desktop/trials/<run>` under the [host data directory](setup.md). The exporter checks that the recording covers the decisions, decodes each output, and writes an original-speed MP4, an opening excerpt, a uniformly accelerated copy, timestamps and a detailed JSON trace. Review footage and logs before sharing. Only the numeric CSV is intended for distribution without inspecting free text.
 

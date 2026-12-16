@@ -1,6 +1,6 @@
 # Using the desktop
 
-Start the [Windows or Linux launcher](setup.md) and open the [dashboard](http://127.0.0.1:7861/). The browser shows the Ubuntu guest. The agent can use a mouse, keyboard and guest shell. Use **Review** for the first run.
+Run [`open-skydive`](setup.md) and open the [dashboard](http://127.0.0.1:7861/). The browser shows the Ubuntu guest. The agent can use a mouse, keyboard and guest shell. Use **Review** for the first run.
 
 | Control | Effect |
 | --- | --- |
@@ -19,7 +19,7 @@ Start the [Windows or Linux launcher](setup.md) and open the [dashboard](http://
 * **Microphone** pauses work for local English dictation. Tap again to finish, edit the transcript and press Enter to send it. This is turn-based dictation.
 * **Step limit** defaults to unlimited. Use a positive integer to bound the run. Repetition checks are off by default. Turn them on to catch duplicate writes, repeated actions and some repetitive text.
 * **Internet** starts off on new installations. Enabling it gives guest apps and commands network access. The setting persists. Host file and clipboard sharing stay disabled. A guest administrator can change guest network rules.
-* **Model** switches installed Q4, Q5 or Q8 weights between tasks without resetting Ubuntu. Q5 is the default when present.
+* **Model** switches between [installed versions of the model](setup.md#model-options) without resetting Ubuntu. Q5 is the default. After installing the optional weights, you can select Q4, Q6 or Q8 between tasks.
 
 ## Understand a result
 
