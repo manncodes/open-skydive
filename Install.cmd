@@ -13,7 +13,7 @@ if not exist "%PY%" (
   "%UV%" venv --python 3.12 "%ROOT%\venv" || exit /b 1
 )
 "%PY%" -c "import sys; assert sys.version_info[:2] == (3,12), 'Expected Python 3.12 in the app environment'" || exit /b 1
-"%UV%" pip install --python "%PY%" -r requirements.txt || exit /b 1
-"%PY%" -B -X utf8 -u bootstrap.py %* || exit /b 1
+"%UV%" pip install --python "%PY%" -r installer\requirements.txt || exit /b 1
+"%PY%" -B -X utf8 -u -m installer %* || exit /b 1
 "%PY%" -B -X utf8 -m unittest discover || exit /b 1
 echo Setup checks passed.

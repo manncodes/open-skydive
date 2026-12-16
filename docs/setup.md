@@ -11,7 +11,7 @@ The tested setup uses Windows 11 x64, Windows Hypervisor Platform (WHPX), hardwa
 git clone https://github.com/manncodes/open-skydive.git
 Set-Location open-skydive
 .\Install.cmd
-if ($LASTEXITCODE -eq 0) { & '.\Start Open Skydive.cmd' }
+if ($LASTEXITCODE -eq 0) { & '.\Start.cmd' }
 ```
 
 3. Wait for [the local dashboard](http://127.0.0.1:7861/) to show Ubuntu. Keep the launcher console open. Try **Open Text Editor. Type exactly "Hello from Ubuntu". Leave the document unsaved.** Use the **Review** pace to inspect action batches before they run.

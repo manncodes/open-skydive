@@ -5,7 +5,7 @@ The local CUDA agent retries a malformed proposal against the same observation. 
 For reading and writing tasks the local agent can use Windows OCR on the foreground Ubuntu browser image and retain a short excerpt while switching apps. When writing about a named subject in an editor, it can match two topic words against Ubuntu browser window titles. It must switch to the page to read it. It can also retain short excerpts from file commands that have already run. The extra context stays in memory for the current instruction, resets on a new task or intervention and never reads the Windows desktop. Saved screenshots and summaries can still contain private text. OCR can make mistakes. Check names, numbers and facts.
 
 
-Use **Start Open Skydive.cmd** to start the model and virtual machine. Opening **cowork.html** directly shows instructions only. If Open Skydive is already running, go to [the live desktop](http://127.0.0.1:7861/).
+Use **Start.cmd** to start the model and virtual machine. Opening **open_skydive/web/index.html** directly shows instructions only. If Open Skydive is already running, go to [the live desktop](http://127.0.0.1:7861/).
 
 Type a task in the floating bar and press Enter. Try `Open Text Editor. Type exactly "Hello from Ubuntu". Leave the document unsaved.` Quoting the requested text can help the model distinguish content from instructions. Check the result even when the agent reports success. Shift+Enter adds a line.
 
