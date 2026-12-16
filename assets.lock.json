@@ -1,0 +1,18 @@
+{
+  "model/added_tokens.json": "cf322481e4f4a41f5a7046573cfb6d8e66515a71a42d63f4b01213fd2271cb16",
+  "model/chat_template.jinja": "e004c3c276288d3b4100c0bab0bb86850ce05f20e7142dd38fb0cb1ee23c4e45",
+  "model/config.json": "b1af304453ea5af1a296aa012ab85402e2e811b693aebfb6a2bbaa8bdd908ee5",
+  "model/configuration_llava_onevision2.py": "425bb2b56c27c1a7c124d01c65df8d70c012e07bd79d580d6b37d7b6c8232d6b",
+  "model/generation_config.json": "8b9afb365eaab1c8fc2395f618067ee2307b9821e207f12c5c52cf371a14b0e0",
+  "model/LICENSE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+  "model/merges.txt": "599bab54075088774b1733fde865d5bd747cbcc7a547c5bc12610e874e26f5e3",
+  "model/modeling_llava_onevision2.py": "20b43f36ad15623d5a16cbc99847ec1b32dcb1e5ee81716682da40933fc2c7f9",
+  "model/preprocessor_config.json": "034ebce521958141f2dedd463450e4996499f7211de9141246f35985f4851786",
+  "model/special_tokens_map.json": "77e605c710db59e263cbf9922054631995a6ecc96f9483e1e31ac56ea40dcf0b",
+  "model/tokenizer.json": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4",
+  "model/tokenizer_config.json": "ecd79654e42e3e25227f1b46042f284ca8498718f68ba9658aed127fc307d98d",
+  "model/video_preprocessor_config.json": "e14441af373b88b1d26dc5779c7c15100772438724a8a1230bfcc35e60c7eb88",
+  "model/vocab.json": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910",
+  "desktop/osworld_eval/mm_agents/mage_gui_agent.py": "ac018287643247b98f3e906b33429df0fba977acb33faa85173d7cba89225e43",
+  "desktop/osworld_eval/mm_agents/mage_hybrid_agent.py": "a9712fd759162b9906b24ebfd776b8a6e02fcb72df262658193a93011cb7029d"
+}

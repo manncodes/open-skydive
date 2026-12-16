@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="session" content="__TOKEN__">
+<title>Open Skydive · Local desktop</title>
+<link rel="stylesheet" href="cowork.css"><script defer src="cowork.js"></script>
+</head><body>
+<section id="launchHelp">
+<span class="orb" aria-hidden="true"></span>
+<h1>Open Skydive</h1>
+<p>Run <strong>Install.cmd</strong> once, then double-click <strong>Start Open Skydive.cmd</strong> to start the model and Ubuntu and open the desktop in your browser.</p>
+<p>Opening <strong>cowork.html</strong> by itself only displays this page.</p>
+<a href="http://127.0.0.1:7861/">Open a running desktop &rarr;</a>
+</section>
+<header hidden>
+<div class="brand">Open Skydive</div>
+<div id="badge"><i></i><span id="system">Starting Ubuntu</span></div>
+<nav>
+<button id="control" title="Take control of Ubuntu" data-icon="cursor"><span>Take control</span></button>
+<b></b><button id="zoom" title="Zoom into the desktop" data-icon="zoom"></button><button id="history" title="Activity" data-icon="history"></button>
+<button id="settings" title="Settings" data-icon="settings"></button>
+<button id="expand" title="Full screen" data-icon="expand"></button>
+</nav>
+</header>
+<main hidden>
+<div id="stream"></div><img id="fallback" hidden alt="Ubuntu desktop">
+<div id="loading"><div class="orb"></div><strong id="boot">Starting Ubuntu</strong><span id="detail">Connecting to the local desktop</span></div>
+<div id="ring" hidden></div>
+<div id="dock">
+<div id="notice" role="status" hidden></div>
+<div id="review" hidden>
+<div class="row"><strong>Review next step</strong><button id="approve">Run this step</button></div>
+<pre id="commands"></pre>
+</div>
+<div id="progress" hidden>
+<button id="summary" title="Show task activity"><span id="count"></span><span id="summaryText"></span></button>
+<button id="pause" data-icon="pause" title="Pause"></button>
+<button id="stop" data-icon="stop" title="Stop task · Esc twice"></button>
+<button id="resumeLast" hidden title="Choose where to resume">Resume…</button>
+<button id="dismiss" data-icon="close" title="Dismiss result"></button>
+</div>
+<form id="bar">
+<button id="fold" type="button" title="Minimize prompt · Ctrl+Space"><span class="orb"></span></button>
+<textarea id="task" rows="1" autofocus maxlength="4000" aria-label="Task for Open Skydive" placeholder="What should I do in Ubuntu?"></textarea>
+<kbd id="shortcut">Ctrl Space</kbd>
+<button id="mic" type="button" title="Dictate in English on this PC" data-icon="mic"></button>
+<button id="send" type="submit" title="Send task · Enter" data-icon="arrow" disabled></button>
+</form>
+</div>
+<aside hidden>
+<div class="heading"><h2 id="title"></h2><button id="close" data-icon="close" title="Close panel"></button></div>
+<section id="activity">
+<div class="switch" id="runTabs" role="group" aria-label="Task activity">
+<button id="currentTab" aria-pressed="true">Current</button>
+<button id="savedTab" aria-pressed="false">Saved runs</button>
+</div>
+<div id="archive" hidden>
+<div id="savedList"></div>
+<div id="runDetail" hidden>
+<div class="row"><button id="backToRuns">← All runs</button><button id="forget">Delete run</button></div>
+<h3 id="runGoal"></h3><p id="runStatus"></p>
+<button id="originRun" hidden></button>
+<form id="continueForm" hidden>
+<div class="row"><label for="through">Use history through</label><select id="through"></select></div>
+<textarea rows="2" id="resumeNote" maxlength="4000" aria-label="Resume instructions" placeholder="Add a correction or next step (optional)"></textarea>
+<p id="resumeHelp"></p>
+<div class="row"><label for="moreSteps">Step limit</label><input id="moreSteps" type="number" min="1" placeholder="None"><button id="continueRun" type="submit">Resume run</button></div>
+</form>
+<div id="runPreview">
+<button id="enlarge" title="Enlarge desktop frame"><img id="runFrame" alt="Recorded Ubuntu desktop"></button>
+<div class="row"><button id="prevFrame" aria-label="Previous frame">←</button><span id="frameInfo"></span><button id="nextFrame" aria-label="Next frame">→</button></div>
+</div>
+<div class="row"><small id="runId"></small><button id="copyRun">Copy link</button></div><ol id="runLog"></ol>
+</div>
+</div>
+<div id="liveActivity">
+<button id="currentOrigin" hidden>← View original run</button>
+<div class="stats"><div>Elapsed<strong id="elapsed">0s</strong></div><div>Decision<strong id="latency">—</strong></div><div>Decode<strong id="rate">—</strong></div></div>
+<div class="row"><span id="engine"></span><span id="refresh" title="Framebuffer updates per second over the last two seconds"></span></div>
+<details id="performance" hidden>
+<summary>Decision timing</summary>
+<div class="row"><span id="captureType">Capture</span><strong id="captureTime"></strong></div>
+<div class="row" id="prefillRow">Prompt processing<strong id="prefillTime"></strong></div>
+<div class="row" id="decodeRow">Generation<strong id="decodeTime"></strong></div>
+<div class="row">Whole task<strong id="cadence"></strong></div>
+<p>Timing shows the latest decision. The task average includes user pauses, commands and waiting. Display updates count changes in Ubuntu.</p>
+</details>
+<p id="goal"></p><ol id="log"></ol>
+</div>
+</section>
+<section id="preferences">
+<h3>Model</h3>
+<div class="switch" id="models"><button data-quant="Q4">Q4</button><button data-quant="Q5">Q5</button><button data-quant="Q8">Q8</button></div>
+<p id="modelHint"></p>
+<h3>Action pace</h3>
+<div class="switch"><button data-pace="fast">Fast</button><button data-pace="follow">Follow along</button><button data-pace="review">Review</button></div>
+<p id="paceHelp"></p>
+<label class="row">Step limit per task<input type="number" min="1" placeholder="None" id="limit"></label>
+<p>Leave blank for unlimited steps. Use Stop or press Esc twice to interrupt a run.</p>
+<h3>Repetition checks</h3>
+<div class="switch" role="group" aria-label="Repetition checks"><button data-repetition="off" disabled>Off</button><button data-repetition="on" disabled>On</button></div>
+<p id="repetitionHint"></p>
+<h3>Internet access</h3>
+<div class="switch" role="group" aria-label="Internet access"><button data-network="on" disabled>On</button><button data-network="off" disabled>Off</button></div>
+<p id="networkHint">Checking Ubuntu networking…</p>
+<h3>Local run history</h3>
+<div class="switch" role="group" aria-label="Local run history"><button data-save="off">Off</button><button data-save="steps">Steps</button><button data-save="screens">Steps + images</button></div>
+<p id="saveHint"></p>
+<hr>
+<div class="row">Show or hide prompt<kbd>Ctrl Space</kbd></div>
+<div class="row">Stop task<kbd>Esc twice</kbd></div>
+<p>Click the desktop once to take control. Use the microphone for local English dictation. Put exact wording in quotes and check the result in Ubuntu.</p>
+<hr>
+<h3>Temporary desktop</h3>
+<p>Windows file and clipboard sharing are off. Resetting or powering off erases all guest files.</p>
+<div class="row"><button id="reset" data-icon="reset">Reset desktop</button><button id="power" data-icon="power">Power off</button></div>
+</section>
+</aside>
+</main>
+<dialog><h2 id="question"></h2><p>All changes and files in this Ubuntu session will be lost. This cannot be undone.</p><div class="row"><button id="cancel">Cancel</button><button id="confirm"></button></div></dialog>
+<dialog id="frameDialog"><img id="largeFrame" alt="Recorded Ubuntu desktop"><div class="row"><button id="largePrev">← Previous</button><span id="largeInfo"></span><button id="largeNext">Next →</button><button id="closeFrame">Close</button></div></dialog>
+</body></html>

@@ -1,0 +1,67 @@
+# Reproducing the Blue Hour run
+
+Two experiments are possible. The first reproduces arithmetic exactly. The second asks the model to do the work again and can take a different path.
+
+## Audit the recorded timings
+
+Run `python timings.py` from the project root. It reads [one row per decision](../examples/blue-hour.csv). The public CSV leaves out text, filenames, key values, commands, screenshots, user IDs and absolute timestamps. Times are integer milliseconds from the start of the recording.
+
+| Task attempted | Decisions | End state in the log |
+| --- | ---: | --- |
+| Create the exhibition invitation and budget | 1–26 | Unverified |
+| Make an Impress presentation | 27–49 | Unverified |
+| Organize the photo folders | 50–68 | Agent reported success |
+| Write and save the opening schedule | 69–90 | Agent reported success |
+| Check framing costs and build a spreadsheet | 91–100 | Recording budget exhausted |
+
+The 485-second video includes a short lead-in and tail. From the first task start through the final task end, 482.968 seconds elapsed. That includes pauses, retries and transitions between prompts. Speeding up playback changes none of the following numbers.
+
+* **Decision rate** counts logged model proposals using either the GUI or shell tool. A proposal may contain a batch, request a screenshot or end a task. The 100 decisions include these turns. Formatting retries before an accepted proposal do not add decisions.
+* **Input rate** counts 179 GUI calls with exit code zero. Each typed string, key combination or double-click counts once. The calculation excludes 15 waits, 9 shell calls with exit code zero and 16 failed calls (12 shell and 4 GUI). The denominator includes the time spent on all of them.
+* **Click latency** selects proposals with exactly one click and one successful call. The clock starts when the observation is logged after capture. It stops when the guest command returns. That includes logging, prompt preparation, inference, parsing, dispatch and guest execution. It does not tell us the precise millisecond a pixel changed. The 23 samples have a mean of 3,115 ms and a median of 3,297 ms.
+
+## The second Writer click
+
+The first Writer click returned at 15.405 s. The next observation at 17.468 s still showed Files. The first unambiguous frame of the open document in the original capture was at 19.875 s. The agent logged a second Writer click at 20.483 s. That puts the visible document about 0.61 s ahead of the decision. The video and host clocks are synchronized approximately. The frame time comes from reviewing the original 1× video, while [rows 4 and 5](../examples/blue-hour.csv#L5-L6) provide the event times.
+
+Across the 23 single-click turns, llama.cpp reported **4,214 output tokens in 22.656 seconds of decoding**, or 186.0 tokens/s in aggregate. This rate excludes prompt processing. Divide 985 ms of mean decode time by 3,115 ms of mean observed latency to get 31.6%. Doubling only that stage would save about 493 ms, assuming identical outputs and all other costs held fixed.
+
+The CSV records server prefill and decode counters for the final generation of each decision. None of the selected 23 turns retried. The remaining 287 ms is the mean time from observation to decision minus those two counters. It includes work outside the server timers. The final 504 ms runs from logging the decision until the guest call returns.
+
+![The stale observation on turn 5 and the mean timing of 23 single-click turns](click-latency.png)
+
+[Editable Excalidraw source](click-latency.excalidraw)
+
+[OpenAI measured Skydive](https://openai.com/index/meet-skydive/) by timing clicks in response to new visual information. Our single-click turns came from desktop tasks involving applications and accumulated context. The two tests answer different questions. A fair comparison would run both agents on the same moving target, measure from target appearance to the correct click, and count misses. The 0.371 Hz figure is the rate of mixed GUI inputs over the whole session.
+
+## Run a fresh trial
+
+Use the [Windows install](setup.md) first. Power off the interactive instance after saving anything important outside the guest. Each trial starts its own VM. The following commands use a new run name and a new export directory to avoid overwriting previous results.
+
+```powershell
+$py = Join-Path $env:LOCALAPPDATA 'Mage-VL-Cowork\venv\Scripts\python.exe'
+$run = 'blue-' + (Get-Date -Format 'yyyyMMdd-HHmmss')
+$out = Join-Path 'exports' $run
+& $py -B -X utf8 -u .\record_desktop.py $run
+if ($LASTEXITCODE) { throw 'Recording failed' }
+& $py -B -X utf8 -u .\export_desktop.py $run $out 119
+if ($LASTEXITCODE) { throw 'Export failed' }
+& $py -B .\timings.py --from-export "$out\Decisions.json" --write-csv "$out\metrics.csv"
+```
+
+[The recorder](../record_desktop.py) queues the same prompts in order. It launches a clean offline guest, synchronizes the two clocks and starts a guest-only X11 recording. No input from a person was added to the reference run. It attempts up to 100 decisions across the queue with a 740-second task timeout. The number of prompts reached and the actual action sequence can change across runs. The normal dashboard has no default step limit.
+
+The original experiment ran on an RTX 5070 Ti, Windows x64, 1920 × 1080 Ubuntu, Q5_K_M, BF16 vision, a 16,384-token context, prompt lookup, greedy first attempts and repetition checks off. Q5 was built from the pinned BF16 GGUF with llama.cpp b13327 using six quantization threads. The reference Q5 SHA-256 was `47992b8d8822e924adc9d2378e2e4ba3d8e11ae19ce68d0daf1e9764bdb5e635`. The installer prints the local digest so you can compare. Hardware, scheduling, app state, retries and quantization can affect results.
+
+The raw capture lives in `%LOCALAPPDATA%\Mage-VL-Cowork\desktop\trials\<run>`. The exporter checks that the recording covers the decisions, decodes each output, and writes an original-speed MP4, an opening excerpt, a uniformly accelerated copy, timestamps and a detailed JSON trace. Review footage and logs before sharing. Only the numeric CSV is intended for distribution without inspecting free text.
+
+## Shorter functional check
+
+This runs a fresh guest, asks it to open Files and checks the window. Use a unique tag for each invocation.
+
+```powershell
+$py = Join-Path $env:LOCALAPPDATA 'Mage-VL-Cowork\venv\Scripts\python.exe'
+& $py -B -X utf8 benchmark_cowork.py --models Q5 --cases files --record-capture --lookup --tag smoke01
+```
+
+Look at `ok` in `desktop\trials\smoke01.jsonl` under the app data directory. A model's self-assessment is separate from this check. Other cases are listed in [benchmark_cowork.py](../benchmark_cowork.py). The [loop suite](../benchmark_loop.py) exercises failure handling. The [writing suite](../benchmark_generalization.py) uses synthetic inputs.
