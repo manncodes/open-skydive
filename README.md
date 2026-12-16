@@ -2,7 +2,7 @@
 
 Watch a local vision model use an Ubuntu desktop. Pause it, take the mouse, or pick up from a saved run. The controller and model run on the host. Clicks, typing and shell commands run in a disposable VM.
 
-[Install](docs/setup.md) · [Controls](docs/controls.md) · [Reproduce results](docs/experiment.md) · [CI logs](https://github.com/manncodes/open-skydive/actions/workflows/checks.yml)
+[Install](docs/setup.md) · [Controls](docs/controls.md) · [Reproduce results](docs/experiment.md) · [Linux tests](docs/experiment.md#linux-host-checks)
 
 ## Quick start
 
@@ -13,9 +13,19 @@ Clone this repo and install [uv](https://docs.astral.sh/uv/). The full setup dow
 | [Ubuntu x86-64](docs/setup.md#linux) | `bash installer/linux.sh` | `.venv/bin/python -m open_skydive --open` |
 | [Windows 11](docs/setup.md#windows) | `.\Install.cmd` | `.\Start.cmd` |
 
-Linux defaults to CPU inference and uses KVM when available. Pass `--backend cuda` for NVIDIA. Windows uses CUDA and WHPX. Start in **Review** mode to check commands. Powering off discards guest files. [Local run history](docs/controls.md) survives the reset.
+Linux defaults to CPU inference and uses KVM when available. Linux CUDA is experimental. Windows uses CUDA and WHPX. Start in **Review** mode to check commands. Powering off discards guest files. [Local run history](docs/controls.md) survives the reset.
 
-## Q5 took 15 seconds off a five-task run
+## Tested configurations
+
+| Host | Unit tests | Runtime evidence |
+| --- | ---: | --- |
+| Windows 11 | 75 passed | Full Ubuntu desktop, RTX 5070 Ti, Q5 |
+| Ubuntu 24.04 | 74 passed, 1 skipped | QEMU, VNC, OCR, Q4 CPU prediction on first attempt |
+| Ubuntu 26.04 | 74 passed, 1 skipped | Same checks, Q4 CPU prediction after two retries |
+
+Linux skipped the Windows named-pipe test. The Linux jobs used a QEMU boot screen. The full desktop timings below are from Windows. [Model logs](https://github.com/manncodes/open-skydive/actions/runs/49711299037) · [VM checks](https://github.com/manncodes/open-skydive/actions/runs/49711573343)
+
+## Q5 vs. Q8
 
 Five tasks on an RTX 5070 Ti, each in a fresh Ubuntu guest. Q5 finished the suite **24% sooner** than Q8 at the median. Both passed all 15 checks.
 

@@ -2,6 +2,30 @@
 
 Run `python -m benchmarks` to recalculate both tables without installing a model. For new trials, use the installed Python environment and power off any interactive desktop first. The recorded reference timings are from Windows on an RTX 5070 Ti. Linux runtime checks are reported separately.
 
+## Linux host checks
+
+On both Ubuntu runners, QEMU booted with a disposable empty disk using the app's launch flags. The test checked the VNC greeting, WebSocket listener, direct screen capture and the unchanged backing disk. A separate diskless QEMU instance supplied a 720 × 400 boot frame for OCR and one real CPU model turn. The model did not receive a scripted answer.
+
+| Host | Tests passed / skipped | Q4 turn | Rejected proposals | Final proposal |
+| --- | ---: | ---: | ---: | --- |
+| [Ubuntu 24.04](https://github.com/manncodes/open-skydive/actions/runs/49711299037/job/153132217978) | 74 / 1 | 70.67 s | 0 | Request a screenshot |
+| [Ubuntu 26.04](https://github.com/manncodes/open-skydive/actions/runs/49711299037/job/153132218310) | 74 / 1 | 98.33 s | 2 | Request a screenshot |
+
+Both hosts skipped one Windows pipe race test. [Windows CI](https://github.com/manncodes/open-skydive/actions/runs/49711299037/job/153132218322) passed all 75. The [VM checks](https://github.com/manncodes/open-skydive/actions/runs/49711573343) used software emulation on Linux. The model test uses Q4_K_M, an 8K context and a BF16 projector. It times one prediction including any retries after loading the model. These are single observations on different shared runners. They cannot establish a distribution speed ranking.
+
+**What failed on 26.04?** The [first harness](https://github.com/manncodes/open-skydive/actions/runs/49710692863/job/153130251437) called the model without the interactive controller's validation callback. The parser rejected an incomplete action batch. With the controller's normal streamed generation and retry logic enabled, the next run encountered malformed JSON, then an incomplete batch. It retried against the same frame and returned a valid screenshot request. Neither rejected proposal ran.
+
+The Linux check verifies the observation-to-proposal path. The request asked the agent to describe the screen and finish. Requesting another screenshot left that goal incomplete. No input was dispatched. Full OSWorld task completion and NVIDIA inference on Linux remain untested.
+
+To repeat on Linux, [install the system packages](setup.md#linux). From a clean clone use a separate data directory so the test cannot replace an existing inference backend.
+
+```bash
+export XDG_DATA_HOME="$(mktemp -d)"
+bash installer/linux.sh --tests-only
+.venv/bin/python -m tests.vm_boot
+.venv/bin/python -m tests.linux_runtime --model
+```
+
 ## Quantization
 
 Each suite launches five fresh offline guests. The timer starts after boot and model startup. Checks inspect the resulting windows or files. Every profile uses the BF16 vision projector, direct screen capture, the initial observation in history and n-gram lookup. The runs are historical observations from the same tuning experiment, before later changes to the controller.
@@ -57,7 +81,7 @@ The CSV records server prefill and decode counters for the final generation of e
 
 ## Run a fresh trial
 
-Use the [Windows install](setup.md) first. Power off the interactive instance after saving anything important outside the guest. Each trial starts its own VM. The following commands use a new run name and a new export directory to avoid overwriting previous results.
+Complete the [host setup](setup.md) first. Power off the interactive instance after saving anything important outside the guest. Each trial starts its own VM. Use a new run name and a new export directory to avoid overwriting previous results.
 
 ### Linux
 
@@ -91,6 +115,10 @@ The raw capture lives in `desktop/trials/<run>` under the [host data directory](
 ## Shorter functional check
 
 This runs a fresh guest, asks it to open Files and checks the window. Use a unique tag for each invocation.
+
+```bash
+.venv/bin/python -m benchmarks.desktop --models Q5 --cases files --record-capture --lookup --tag smoke01
+```
 
 ```powershell
 $py = Join-Path $env:LOCALAPPDATA 'Mage-VL-Cowork\venv\Scripts\python.exe'
