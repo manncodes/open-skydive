@@ -94,7 +94,7 @@ class Engine:
             deadline = time.monotonic() + (1800 if self.official else 120)
             while time.monotonic()<deadline and not self.done.is_set():
                 if self.child and self.child.poll() is not None:
-                    raise RuntimeError("CUDA engine stopped. Check desktop/cuda.log.")
+                    raise RuntimeError("Inference engine stopped. Check desktop/cuda.log.")
                 try:
                     if self.http.get(self.url+"/health",timeout=(.25,2)).status_code==200:
                         if not self.official:

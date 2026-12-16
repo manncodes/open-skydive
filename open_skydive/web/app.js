@@ -70,7 +70,7 @@ async function sync(){
   disabled=true;release();updateForm()
   $('system').textContent='Disconnected'
   document.body.classList.remove('ready')
-  notice('Connection lost. Check that Start.cmd is running.',3000)
+  notice('Connection lost. Check that the local server is running.',3000)
  }
 }
 async function loop(){
@@ -468,7 +468,7 @@ for(const op of ['power','reset'])$(op).onclick=()=>{
   dialog.close();drawer();release();fold(false)
   if(op==='power')closed=true
   if(!await post(op)){if(closed){closed=false;loop()}return}
-  if(closed){if(recording?.state==='recording')recording.stop();rfb?.disconnect();$('stream').replaceChildren();$('loading').hidden=false;$('boot').textContent='Powered off';$('detail').textContent='Run Start.cmd to begin again.';$('system').textContent='Offline';dock.hidden=true;document.body.className='';document.querySelector('nav').hidden=true}
+  if(closed){if(recording?.state==='recording')recording.stop();rfb?.disconnect();$('stream').replaceChildren();$('loading').hidden=false;$('boot').textContent='Powered off';$('detail').textContent='Restart the local server to begin again.';$('system').textContent='Offline';dock.hidden=true;document.body.className='';document.querySelector('nav').hidden=true}
  }
 }
 function showTarget(point){

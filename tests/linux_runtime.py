@@ -1,5 +1,6 @@
 """Exercise real QMP, a VGA framebuffer, OCR and native llama.cpp without a guest disk."""
 import io
+import argparse
 import subprocess
 import time
 from PIL import Image
@@ -29,9 +30,43 @@ def capture():
         guest.close()
 
 
+def predict(frame):
+    """Read one real QEMU observation with the Q4 model. Never execute the proposal."""
+    from installer.__main__ import GGUF
+    from installer.disk import download
+    from installer.quantize import URL
+    from open_skydive.agent import Engine, LOOKUP, new_agent, _extract_hybrid_tool_calls
+
+    for filename in ("Mage-VL-Cowork-Q4_K_M.gguf", "mmproj-Mage-VL-Cowork-BF16.gguf"):
+        download(filename, URL+filename, *GGUF[filename])
+    engine = Engine(quant="Q4", context_size=8192, record_capture=True, cuda_options=LOOKUP)
+    try:
+        engine.start()
+        if not engine.ready or not engine.cpu:
+            raise RuntimeError(engine.error or "Expected CPU inference")
+        agent = new_agent(engine, 1)
+        start = time.monotonic()
+        response, actions = agent.predict(
+            "Read the current boot screen. Report what you see and finish without interacting with the desktop.",
+            {"screenshot": frame},
+        )
+        calls = _extract_hybrid_tool_calls(response.split("</think>")[-1])
+        if not calls or not actions:
+            raise RuntimeError("Model returned no actionable tool call")
+        labels = [c["arguments"].get("action", c["name"]) for c in calls]
+        print("Q4 inference on CPU", labels, round(time.monotonic()-start,2), "seconds. No input dispatched.")
+    finally:
+        engine.close()
+
+
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--model", action="store_true", help="Download Q4 and the vision projector for one CPU prediction")
+    args = parser.parse_args()
     install_llama("cpu")
     frame = capture()
     text = subprocess.run(["tesseract","stdin","stdout","-l","eng"],
                           input=frame,capture_output=True,check=True).stdout
     print("OCR output length",len(text))
+    if args.model:
+        predict(frame)

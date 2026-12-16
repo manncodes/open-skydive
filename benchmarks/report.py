@@ -77,7 +77,7 @@ def summarize(rows):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("csv", nargs="?", type=Path, default=EXAMPLE)
-    parser.add_argument("--from-export", type=Path, help="Analyze an benchmarks.export Decisions.json file")
+    parser.add_argument("--from-export", type=Path, help="Read Decisions.json produced by benchmarks.export")
     parser.add_argument("--write-csv", type=Path, help="Write a new metrics-only CSV without private text")
     args = parser.parse_args()
     rows = list(extract(args.from_export)) if args.from_export else load(args.csv)

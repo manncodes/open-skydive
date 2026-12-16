@@ -1,48 +1,54 @@
 # Open Skydive
 
-A local computer-use agent you can watch, interrupt and debug. It runs [Mage-VL-Cowork](https://huggingface.co/microsoft/Mage-VL-Cowork) on a Windows PC and works inside a disposable Ubuntu VM.
+Watch a local vision model use an Ubuntu desktop. Pause it, take the mouse, or pick up from a saved run. The agent lives in a disposable VM and inference runs on the host.
 
-[Install on Windows](docs/setup.md) · [Reproduce the run](docs/experiment.md) · [Take control or resume](docs/controls.md)
+[Install](docs/setup.md) · [Controls](docs/controls.md) · [Reproduce results](docs/experiment.md) · [CI logs](https://github.com/manncodes/open-skydive/actions/workflows/checks.yml)
 
-## 186 tokens per second. Three seconds for a click.
+## Quick start
 
-I watched the agent click LibreOffice Writer twice. By the time it decided to click again, the document had been on screen for about **600 ms**. The screenshot it was working from still showed the file manager.
+Clone this repo and install [uv](https://docs.astral.sh/uv/). The full setup downloads over 20 GB. For the tables alone, run **`python -m benchmarks`** from the repo root with Python 3.10+.
 
-I pulled the 23 single-click turns from that run. Decoding took **32%** of the time. Processing the prompt took longer. Even doubling decode speed would save only about half a second per click if everything else stayed fixed.
+| Host | Install once | Launch |
+| --- | --- | --- |
+| [Ubuntu x86-64](docs/setup.md#linux) | `bash installer/linux.sh` | `.venv/bin/python -m open_skydive --open` |
+| [Windows 11](docs/setup.md#windows) | `.\Install.cmd` | `.\Start.cmd` |
 
-![Turn 5 and a measured breakdown of average single-click latency](docs/figures/click-latency.png)
+Linux defaults to CPU inference and uses KVM when available. Pass `--backend cuda` for NVIDIA. Windows uses CUDA and WHPX. Start in **Review** mode to check commands. Powering off discards guest files. [Local run history](docs/controls.md) survives the reset.
 
-The run started on a blank desktop with five prompts to organize a photo show. On one RTX 5070 Ti, the agent made **100 decisions and 179 GUI inputs in 8 minutes**. It also used the shell despite GUI-only instructions. Two tasks ended in self-reported success, two were unverified and one hit the recording limit.
+## What does a faster model buy you?
 
-### Check the math in seconds
+Five tasks on an RTX 5070 Ti, each in a fresh Ubuntu guest. Q5 finished the suite **24% sooner** than Q8 at the median. Both passed all 15 checks.
 
-Run this from the clone with Python 3.10+ on any OS. No GPU or dependencies needed.
+| Weights | Complete suites | Median suite time | Checks passed |
+| --- | ---: | ---: | ---: |
+| Q4_K_M | 1 | 44.77 s | 4 / 5 |
+| **Q5_K_M** | **3** | **49.17 s** | **15 / 15** |
+| Q6_K | 1 | 67.53 s | 5 / 5 |
+| Q8_0 | 3 | 64.59 s | 15 / 15 |
 
-```sh
-python -m benchmarks
-```
+Q4's editor check was inconclusive. Two isolated retests passed after the checker was updated. These samples are too small to establish an accuracy difference. [Tasks and raw measurements](docs/experiment.md#quantization)
 
-[Numeric trace](benchmarks/data/blue-hour.csv) · [Method and limitations](docs/experiment.md) · [Editable timing diagram](docs/figures/click-latency.excalidraw)
+## Why did it click twice?
+
+In a separate run I watched the agent launch Writer twice. The blank document was already on my screen. The model was still looking at a screenshot of Files.
+
+![Turn 5, from the stale screenshot to the repeated launch, and mean latency across 23 single-click turns](docs/figures/click-latency.png)
+
+Across the 23 single-click turns, the model decoded **186 tokens/s**. Generating tokens took 32% of the time. Processing the prompt took 43%. Doubling only decode speed would save about half a second per click.
+
+| Blue Hour session | Result |
+| --- | ---: |
+| Five prompts, one desktop | 482.97 s |
+| Model decisions | 100 · 0.207 Hz |
+| GUI inputs | 179 · 0.371 Hz |
+| Single-click latency | 3.115 s mean · 3.297 s median |
+
+Two tasks ended in self-reported success, two were unverified and the last hit the recording limit. The agent used the shell despite GUI-only instructions. [Method and trace](docs/experiment.md)
 
 ## How it works
 
-The browser streams the desktop through noVNC. The model sees a screenshot or command output at each turn. That difference explains how you can see a window open while the model is still deciding to launch it.
+![Browser, Python agent loop, local inference, QEMU desktop and saved history](docs/figures/architecture.png)
 
-![The host controller sends observations to llama.cpp, validates action batches and dispatches them inside the Ubuntu guest.](docs/figures/architecture.png)
+[Agent loop](open_skydive/agent.py) · [VM driver](open_skydive/vm.py) · [Run history](open_skydive/history.py) · [Editable diagrams](docs/figures)
 
-[Editable architecture diagram](docs/figures/architecture.excalidraw) · [Agent loop](open_skydive/agent.py) · [VM driver](open_skydive/vm.py) · [Run history](open_skydive/history.py)
-
-## Try it
-
-The tested setup uses Windows 11, an NVIDIA GPU, Windows Hypervisor Platform and [uv](https://docs.astral.sh/uv/). Plan for 60 GB of free space. [Check the prerequisites](docs/setup.md) before the first download.
-
-```powershell
-git clone https://github.com/manncodes/open-skydive.git
-Set-Location open-skydive
-.\Install.cmd
-if ($LASTEXITCODE -eq 0) { & '.\Start.cmd' }
-```
-
-Start with **Review** to inspect actions before they run. The agent can execute commands inside Ubuntu. The guest starts offline. Resetting it discards guest files. Recorded prompts and screenshots stay on the host by default.
-
-Independent project inspired by [OpenAI's Skydive](https://openai.com/index/meet-skydive/). No affiliation with OpenAI or Microsoft. [Dependencies and credits](docs/setup.md#credits-and-scope).
+An independent project inspired by [OpenAI’s Skydive](https://openai.com/index/meet-skydive/) and built on [Mage-VL-Cowork](https://huggingface.co/microsoft/Mage-VL-Cowork). No affiliation with either company. [Credits and dependencies](docs/setup.md#credits-and-scope).
