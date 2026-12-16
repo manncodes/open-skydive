@@ -4,7 +4,7 @@ The desktop trials used Windows 11 and an RTX 5070 Ti. The [Linux checks](#linux
 
 From a [source checkout](setup.md#from-source), run `python -m benchmarks` to recompute the timings from the published CSV files. For new trials, use the checkout's Python environment and power off the interactive desktop first.
 
-[Model comparison](#quantization) · [100 decisions](#blue-hour) · [Click latency](#the-second-writer-click) · [Run your own trial](#run-a-fresh-trial)
+[Model comparison](#quantization) · [100 decisions](#blue-hour) · [Click speed comparison](#click-speed-comparison) · [Run your own trial](#run-a-fresh-trial)
 
 ## Quantization
 
@@ -47,6 +47,14 @@ The 485-second video includes a short lead-in and tail. From the first task star
 * **Input rate** counts 179 GUI calls with exit code zero. Each typed string, key combination or double-click counts once. The calculation excludes 15 waits, 9 shell calls with exit code zero and 16 failed calls (12 shell and 4 GUI). The denominator includes the time spent on all of them.
 * **Click latency** selects proposals with exactly one click and one successful call. The clock starts when the observation is logged after capture. It stops when the guest command returns. That includes logging, prompt preparation, inference, parsing, dispatch and guest execution. It does not tell us the precise millisecond a pixel changed. The 23 samples have a mean of 3,115 ms and a median of 3,297 ms.
 
+## Click speed comparison
+
+The [README table](../README.md#skydive-and-chatgpt-cua) uses the [60-second test results](https://discuss.pytorch.kr/t/openai-mac-chatgpt-skydive-pro-business/12862) from [OpenAI’s demonstration](https://www.youtube.com/watch?v=suIHOhNhgao). The target moves after each hit. Dividing 12, 210 and 322 hits by 60 seconds gives 0.20, 3.50 and 5.37 hits per second. The mean reaction times are separate measurements. Dividing 4,656 ms by 276 ms and 178 ms gives the **17×** and **26×** improvements [OpenAI reports](https://openai.com/index/meet-skydive/) over ChatGPT computer use with GPT-6.1 Terra on Fast.
+
+For local Q5, the [trace](../benchmarks/data/blue-hour.csv) gives 179 GUI inputs over 482.968 seconds (0.371 Hz) and 100 model decisions (0.207 Hz). One decision can produce several inputs. The 3,115 ms mean covers only the 23 single-click turns defined above. It excludes capture time and includes the wait for Ubuntu to return the command result.
+
+These measurements cannot establish a speedup over ChatGPT or a slowdown relative to Skydive. That would require the same moving target, the same clock boundaries and a count of misses on each system.
+
 ## The second Writer click
 
 The first Writer click returned at 15.405 s. The next observation at 17.468 s still showed Files. The first unambiguous frame of the open document in the original capture was at 19.875 s. The agent logged a second Writer click at 20.483 s. That puts the visible document about 0.61 s ahead of the decision. The video and host clocks are synchronized approximately. The frame time comes from reviewing the original 1× video, while [rows 4 and 5](../benchmarks/data/blue-hour.csv#L5-L6) provide the event times.
@@ -58,8 +66,6 @@ The CSV records server prefill and decode counters for the final generation of e
 ![The stale observation on turn 5 and the mean timing of 23 single-click turns](figures/click-latency.png)
 
 [Editable Excalidraw source](figures/click-latency.excalidraw)
-
-[OpenAI measured Skydive](https://openai.com/index/meet-skydive/) by timing clicks in response to new visual information. Our single-click turns came from desktop tasks involving applications and accumulated context. The two tests answer different questions. A fair comparison would run both agents on the same moving target, measure from target appearance to the correct click, and count misses. The 0.371 Hz figure is the rate of mixed GUI inputs over the whole session.
 
 ## Linux host checks
 

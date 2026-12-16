@@ -48,6 +48,8 @@ Open Skydive installs **Q5** by default. Q4, Q5, Q6 and Q8 are compressed versio
 
 ## Performance
 
+### Five desktop tasks
+
 We timed five desktop tasks on a Windows 11 host with an RTX 5070 Ti. Each task started in a fresh Ubuntu guest. Across three runs, **Q5 cut median suite time by 24%** compared with Q8.
 
 | Model | Weight file | Median time for five tasks | Checks passed |
@@ -57,7 +59,18 @@ We timed five desktop tasks on a Windows 11 host with an RTX 5070 Ti. Each task 
 
 This small test cannot establish an accuracy difference. [All four models, tasks and raw results](docs/experiment.md#quantization) · [Linux validation](docs/experiment.md#linux-host-checks)
 
-In a separate [100-decision run](docs/experiment.md#blue-hour), Ubuntu accepted 179 GUI inputs in 483 seconds. Across 23 single-click turns, the model generated 186 tokens per second, yet each click took **3.12 seconds** on average. [Where the time went](docs/experiment.md#the-second-writer-click)
+### Skydive and ChatGPT CUA
+
+In [OpenAI’s moving-target test](https://openai.com/index/meet-skydive/), Skydive reacted **17× faster on Default** and **26× faster on Fastest** than ChatGPT computer use (CUA) on Fast. The comparison with local Q5 is approximate. Our [100-decision run](docs/experiment.md#blue-hour) mixed clicks, typing and shortcuts across five desktop tasks.
+
+| System | Observed inputs | Rate (Hz) | Mean click latency |
+| --- | ---: | ---: | ---: |
+| ChatGPT computer use (Fast) | 12 hits in 60 s | 0.20 | 4,656 ms |
+| Skydive (Default) | 210 hits in 60 s | 3.50 | 276 ms |
+| Skydive (Fastest) | 322 hits in 60 s | 5.37 | 178 ms |
+| **Open Skydive (local Q5)** | **179 GUI inputs in 483 s** | **0.37** | **3,115 ms** |
+
+OpenAI timed how long it took to click a newly visible target. We timed 23 single-click turns from the recorded screenshot until Ubuntu acknowledged the command. At 186 tokens/s, generation accounted for 32% of that time. [Sources and timing breakdown](docs/experiment.md#click-speed-comparison)
 
 ## Architecture
 
