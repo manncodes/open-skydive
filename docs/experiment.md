@@ -15,13 +15,13 @@ Each suite launches five fresh offline guests. The timer starts after boot and m
 
 Q5 saved 15.42 s at the median versus Q8, a 23.9% reduction. The prompt, number of model decisions and application timing all affect wall time. Q4's original exact-text check failed. Two isolated retries passed after the checker recognized both editor names. The data cannot establish that quantization caused the original failure. The [per-task CSV](../benchmarks/data/desktop.csv) labels these extra rows `recheck` and excludes them from the suite median.
 
-To repeat Q5 and Q8, install with `--extra-quants` and run the following from the repo root. Use the virtual environment under `.venv` on Linux or `%LOCALAPPDATA%\\Mage-VL-Cowork\\venv` on Windows.
+To repeat Q5 and Q8, install with `--extra-quants` and run the following from the repo root. Use the virtual environment under `.venv` on Linux or `%LOCALAPPDATA%\Mage-VL-Cowork\venv` on Windows.
 
 ```sh
 python -m benchmarks.desktop --models Q5 Q8 --record-capture --lookup --rounds 3 --tag compare01
 ```
 
-Use `--models Q4` for the smaller checkpoint. For Q6 build the additional weights once with `python -m installer.quantize Q6_K`. The five tasks open Files at Home, enter exact editor text, open Documents, create and check a file using Bash, and launch Calculator. Each suite writes a new JSONL file under `desktop/trials`.
+Use `--models Q4` for the smaller checkpoint. For Q6 build the additional weights once with `python -m installer.quantize Q6_K`. The five tasks open Files at Home, enter exact editor text, open Documents, create and check a file using Bash, and launch Calculator. Each command writes a new JSONL file under `desktop/trials`.
 
 ## Blue Hour
 
@@ -86,7 +86,7 @@ if ($LASTEXITCODE) { throw 'Export failed' }
 
 The original experiment ran on an RTX 5070 Ti, Windows x64, 1920 × 1080 Ubuntu, Q5_K_M, BF16 vision, a 16,384-token context, prompt lookup, greedy first attempts and repetition checks off. Q5 was built from the pinned BF16 GGUF with llama.cpp b13327 using six quantization threads. The reference Q5 SHA-256 was `47992b8d8822e924adc9d2378e2e4ba3d8e11ae19ce68d0daf1e9764bdb5e635`. The installer prints the local digest so you can compare. Hardware, scheduling, app state, retries and quantization can affect results.
 
-The raw capture lives in `%LOCALAPPDATA%\Mage-VL-Cowork\desktop\trials\<run>`. The exporter checks that the recording covers the decisions, decodes each output, and writes an original-speed MP4, an opening excerpt, a uniformly accelerated copy, timestamps and a detailed JSON trace. Review footage and logs before sharing. Only the numeric CSV is intended for distribution without inspecting free text.
+The raw capture lives in `desktop/trials/<run>` under the [host data directory](setup.md). The exporter checks that the recording covers the decisions, decodes each output, and writes an original-speed MP4, an opening excerpt, a uniformly accelerated copy, timestamps and a detailed JSON trace. Review footage and logs before sharing. Only the numeric CSV is intended for distribution without inspecting free text.
 
 ## Shorter functional check
 
@@ -97,4 +97,4 @@ $py = Join-Path $env:LOCALAPPDATA 'Mage-VL-Cowork\venv\Scripts\python.exe'
 & $py -B -X utf8 -m benchmarks.desktop --models Q5 --cases files --record-capture --lookup --tag smoke01
 ```
 
-Look at `ok` in `desktop\trials\smoke01.jsonl` under the app data directory. A model's self-assessment is separate from this check. Other cases are listed in [benchmark_cowork.py](../benchmarks/desktop.py). The [loop suite](../benchmarks/loop.py) exercises failure handling. The [writing suite](../benchmarks/writing.py) uses synthetic inputs.
+Look at `ok` in `desktop\trials\smoke01.jsonl` under the app data directory. A model's self-assessment is separate from this check. Other cases are listed in [the desktop suite](../benchmarks/desktop.py). The [loop suite](../benchmarks/loop.py) exercises failure handling. The [writing suite](../benchmarks/writing.py) uses synthetic inputs.

@@ -68,77 +68,83 @@ class Guest:
         self.status = "Starting Ubuntu"
         self.process = None
 
+    def start_qemu(self, directory, accel):
+        """Start the hypervisor and display. Guest service readiness is separate."""
+        # No shared drives or clipboard. VNC and OSWorld bind to loopback.
+        args = [
+            qemu_binary(),
+            "-accel",
+            accel,
+            "-machine",
+            "q35",
+            "-smp",
+            "4",
+            "-m",
+            "5120",
+            "-nodefaults",
+            "-display",
+            "none",
+            "-device",
+            "VGA,vgamem_mb=32",
+            "-vnc",
+            (
+                f"127.0.0.1:{self.vnc - 5900},websocket=127.0.0.1:{self.ws},"
+                "password=on,power-control=off,share=force-shared"
+            ),
+            "-device",
+            "qemu-xhci",
+            "-device",
+            "usb-tablet",
+            "-boot",
+            "c",
+            "-drive",
+            "file=Ubuntu.qcow2,format=qcow2,if=virtio,snapshot=on",
+            "-netdev",
+            f"user,id=isolated,restrict=on,ipv6=off,hostfwd=tcp:127.0.0.1:{self.port}-:5000",
+            "-device",
+            "e1000,netdev=isolated",
+            "-qmp",
+            "stdio",
+            "-no-reboot",
+        ]
+        if self.want_internet is not None:
+            args.extend(
+                [
+                    "-S",
+                    "-netdev",
+                    "user,id=wan,net=10.0.3.0/24,ipv6=off",
+                    "-device",
+                    "e1000,id=wan0,netdev=wan,mac=52:54:00:12:34:57",
+                ]
+            )
+        with self.log_path.open("wb") as log:
+            self.process = subprocess.Popen(
+                args,
+                cwd=directory,
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                stderr=log,
+                creationflags=HIDDEN,
+            )
+        if self.stopped.is_set():
+            self.close()
+            return
+        self.read_qmp("QMP")
+        self.qmp("qmp_capabilities")
+        if self.want_internet is not None:
+            self.qmp("set_link", name="wan0", up=False)
+            self.qmp("cont")
+        self.qmp("set_password", protocol="vnc", password=self.password)
+        self.view = dict(port=self.ws, password=self.password)
+
     def boot(self):
         try:
             if not (DESK / "Ubuntu.qcow2").is_file():
                 raise RuntimeError("The OSWorld disk has not finished downloading.")
-            # No shared drives or clipboard. VNC and OSWorld bind to loopback.
             accel = accelerator()
-            args = [
-                qemu_binary(),
-                "-accel",
-                accel,
-                "-machine",
-                "q35",
-                "-smp",
-                "4",
-                "-m",
-                "5120",
-                "-nodefaults",
-                "-display",
-                "none",
-                "-device",
-                "VGA,vgamem_mb=32",
-                "-vnc",
-                (
-                    f"127.0.0.1:{self.vnc - 5900},websocket=127.0.0.1:{self.ws},"
-                    "password=on,power-control=off,share=force-shared"
-                ),
-                "-device",
-                "qemu-xhci",
-                "-device",
-                "usb-tablet",
-                "-boot",
-                "c",
-                "-drive",
-                "file=Ubuntu.qcow2,format=qcow2,if=virtio,snapshot=on",
-                "-netdev",
-                f"user,id=isolated,restrict=on,ipv6=off,hostfwd=tcp:127.0.0.1:{self.port}-:5000",
-                "-device",
-                "e1000,netdev=isolated",
-                "-qmp",
-                "stdio",
-                "-no-reboot",
-            ]
-            if self.want_internet is not None:
-                args.extend(
-                    [
-                        "-S",
-                        "-netdev",
-                        "user,id=wan,net=10.0.3.0/24,ipv6=off",
-                        "-device",
-                        "e1000,id=wan0,netdev=wan,mac=52:54:00:12:34:57",
-                    ]
-                )
-            with self.log_path.open("wb") as log:
-                self.process = subprocess.Popen(
-                    args,
-                    cwd=DESK,
-                    stdin=subprocess.PIPE,
-                    stdout=subprocess.PIPE,
-                    stderr=log,
-                    creationflags=HIDDEN,
-                )
+            self.start_qemu(DESK, accel)
             if self.stopped.is_set():
-                self.close()
                 return
-            self.read_qmp("QMP")
-            self.qmp("qmp_capabilities")
-            if self.want_internet is not None:
-                self.qmp("set_link", name="wan0", up=False)
-                self.qmp("cont")
-            self.qmp("set_password", protocol="vnc", password=self.password)
-            self.view = dict(port=self.ws, password=self.password)
             deadline = time.monotonic() + (900 if accel == "tcg" else 300)
             while not self.stopped.is_set() and time.monotonic() < deadline:
                 self.check()

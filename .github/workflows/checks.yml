@@ -31,7 +31,8 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends qemu-system-x86 tesseract-ocr tesseract-ocr-eng
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 qemu-utils tesseract-ocr tesseract-ocr-eng
+          .venv/bin/python -m tests.vm_boot
           args=()
           if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then args+=(--model); fi
           .venv/bin/python -m tests.linux_runtime "${args[@]}"

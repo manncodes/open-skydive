@@ -1,6 +1,6 @@
 # Open Skydive
 
-Watch a local vision model use an Ubuntu desktop. Pause it, take the mouse, or pick up from a saved run. The agent lives in a disposable VM and inference runs on the host.
+Watch a local vision model use an Ubuntu desktop. Pause it, take the mouse, or pick up from a saved run. The controller and model run on the host. Clicks, typing and shell commands run in a disposable VM.
 
 [Install](docs/setup.md) · [Controls](docs/controls.md) · [Reproduce results](docs/experiment.md) · [CI logs](https://github.com/manncodes/open-skydive/actions/workflows/checks.yml)
 
@@ -15,7 +15,7 @@ Clone this repo and install [uv](https://docs.astral.sh/uv/). The full setup dow
 
 Linux defaults to CPU inference and uses KVM when available. Pass `--backend cuda` for NVIDIA. Windows uses CUDA and WHPX. Start in **Review** mode to check commands. Powering off discards guest files. [Local run history](docs/controls.md) survives the reset.
 
-## What does a faster model buy you?
+## Q5 took 15 seconds off a five-task run
 
 Five tasks on an RTX 5070 Ti, each in a fresh Ubuntu guest. Q5 finished the suite **24% sooner** than Q8 at the median. Both passed all 15 checks.
 

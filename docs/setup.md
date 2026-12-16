@@ -16,7 +16,7 @@ On Ubuntu x86-64 install the system packages and [uv](https://docs.astral.sh/uv/
 
 ```bash
 sudo apt-get update
-sudo apt-get install -y git curl qemu-system-x86 tesseract-ocr tesseract-ocr-eng
+sudo apt-get install -y git curl qemu-system-x86 qemu-utils tesseract-ocr tesseract-ocr-eng
 git clone https://github.com/manncodes/open-skydive.git
 cd open-skydive
 bash installer/linux.sh
@@ -27,7 +27,7 @@ bash installer/linux.sh
 * **NVIDIA** is optional. Use `bash installer/linux.sh --backend cuda` with a driver compatible with CUDA 12.8. This backend is experimental. The CPU and CUDA distributions are separate. The installer selects the active distribution.
 * **Tests only** use `bash installer/linux.sh --tests-only`. With the system packages installed, `.venv/bin/python -m tests.linux_runtime` also starts a diskless QEMU instance, captures its VGA output through QMP, runs OCR and checks the CPU llama.cpp executable. Add `--model` for one Q4 prediction on that frame. This downloads about 3.4 GB. Run the smoke test in a separate data directory to leave an existing CUDA setup alone.
 
-The virtual environment is `.venv/` in the clone. Assets and history are under `${XDG_DATA_HOME:-$HOME/.local/share}/open-skydive`. Choose the same data directory when installing and running. The host needs a graphical browser to use the dashboard. A physical display is unnecessary for the VM.
+The virtual environment is `.venv/` in the clone. Assets and history are under `${XDG_DATA_HOME:-$HOME/.local/share}/open-skydive`. Choose the same data directory when installing and running. Run `.venv/bin/python -m tests.vm_boot` to test the launch settings with a temporary 32 MiB disk, VNC and direct screen capture. The host needs a graphical browser to use the dashboard. A physical display is unnecessary for the VM.
 
 ## Windows
 
