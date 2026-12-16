@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools==84.2.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "open-skydive"
+version = "0.1.0"
+description = "Run a local computer-use agent on a disposable Ubuntu desktop"
+requires-python = ">=3.12,<3.13"
+dynamic = ["dependencies"]
+
+[project.scripts]
+open-skydive = "open_skydive.cli:main"
+
+[project.urls]
+Repository = "https://github.com/manncodes/open-skydive"
+
+[tool.setuptools]
+packages = ["open_skydive", "installer"]
+include-package-data = false
+
+[tool.setuptools.dynamic]
+dependencies = {file = ["installer/requirements.txt"]}
+
+[tool.setuptools.package-data]
+open_skydive = ["web/*.html", "web/*.css", "web/*.js"]
+installer = ["*.lock.json"]

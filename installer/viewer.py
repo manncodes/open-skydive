@@ -25,7 +25,7 @@ def get(url):
     return r.content
 
 
-if __name__ == "__main__":
+def install_viewer():
     archive = get("https://registry.npmjs.org/@novnc/novnc/-/novnc-1.7.0.tgz")
     if hashlib.sha512(archive).digest() != base64.b64decode(NOVNC_SHA512):
         raise ValueError("Bad noVNC checksum")
@@ -41,3 +41,7 @@ if __name__ == "__main__":
             raise ValueError("Bad checksum for " + name)
         path.write_bytes(data)
     print("Verified noVNC 1.7.0 and Whisper tiny.en")
+
+
+if __name__ == "__main__":
+    install_viewer()

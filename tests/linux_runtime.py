@@ -53,13 +53,12 @@ def capture():
 
 def predict(frame):
     """Read one real QEMU observation with the Q4 model. Never execute the proposal."""
-    from installer.__main__ import GGUF
+    from installer.setup import GGUF, WEIGHTS
     from installer.disk import download
-    from installer.quantize import URL
     from open_skydive.agent import Engine, LOOKUP, new_agent, _extract_hybrid_tool_calls
 
     for filename in ("Mage-VL-Cowork-Q4_K_M.gguf", "mmproj-Mage-VL-Cowork-BF16.gguf"):
-        download(filename, URL + filename, *GGUF[filename])
+        download(filename, WEIGHTS + filename, *GGUF[filename])
     engine = Engine(quant="Q4", context_size=8192, record_capture=True, cuda_options=LOOKUP)
     try:
         engine.start()

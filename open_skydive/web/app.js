@@ -917,9 +917,10 @@
           ? 'Ubuntu apps and the agent can access the web. This setting is saved.'
           : 'Ubuntu is offline. You can still control the desktop.')
     const profile = {
-      Q4: 'Fastest decode',
-      Q5: 'Balanced',
-      Q8: 'Higher precision',
+      Q4: 'Smallest weights',
+      Q5: 'Default',
+      Q6: 'Higher precision',
+      Q8: 'Highest precision',
       BF16: 'Official SGLang',
     }
     $('modelHint').textContent =

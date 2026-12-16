@@ -9,6 +9,7 @@ import threading
 import time
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from open_skydive.runtime import WINDOWS
 from open_skydive.vm import Guest, DESK, local_session
 from open_skydive.history import History, resume_context, resume_prompts
 from open_skydive.agent import interactive_engine, weights, new_agent, run_task, StalePlan
@@ -44,7 +45,7 @@ class Session:
         self.resumed_from = None
         self.resume_background = ""
         self.engine = interactive_engine(official)
-        self.models = [] if official else [q for q in ("Q8", "Q5", "Q4") if weights(q).is_file()]
+        self.models = [] if official else [q for q in ("Q4", "Q5", "Q6", "Q8") if weights(q).is_file()]
         self.internet = internet
         self.guest = Guest(internet=internet)
         self.guest.fast_frames = not official
@@ -293,7 +294,7 @@ class Session:
             elif op == "/engine":
                 quant = data.get("quant")
                 if quant not in self.models or self.engine.official or self.busy:
-                    raise ValueError("Switch CUDA models between tasks.")
+                    raise ValueError("Switch models between tasks.")
                 if not self.engine.ready and not self.engine.error:
                     raise ValueError("Model is still loading.")
                 if self.engine.quant == quant and self.engine.ready:
@@ -546,14 +547,19 @@ def stop_demo():
         pass
 
 
-def main():
+class DashboardServer(ThreadingHTTPServer):
+    # Windows can bind a second live listener when SO_REUSEADDR is enabled.
+    allow_reuse_address = not WINDOWS
+
+
+def main(argv=None):
     global session, httpd
     parser = argparse.ArgumentParser()
     parser.add_argument("--official", action="store_true")
     parser.add_argument("--open", action="store_true")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     try:
-        httpd = ThreadingHTTPServer(("127.0.0.1", 7861), Handler)
+        httpd = DashboardServer(("127.0.0.1", 7861), Handler)
     except OSError:
         if local_session().get(URL + "/health", timeout=3).json().get("service") == "Mage OSWorld":
             if args.open:

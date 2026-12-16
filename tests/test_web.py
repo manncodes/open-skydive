@@ -11,8 +11,14 @@ from open_skydive import server
 
 
 class DashboardTests(unittest.TestCase):
+    def test_relaunch_cannot_bind_a_second_live_dashboard(self):
+        with ThreadingHTTPServer(("127.0.0.1", 0), server.Handler) as first:
+            with self.assertRaises(OSError):
+                with server.DashboardServer(first.server_address, server.Handler):
+                    self.fail("A second launch could start another VM on the same port")
+
     def test_dashboard_loads_every_local_asset(self):
-        with ThreadingHTTPServer(("127.0.0.1", 0), server.Handler) as httpd:
+        with server.DashboardServer(("127.0.0.1", 0), server.Handler) as httpd:
             origin = f"http://127.0.0.1:{httpd.server_port}"
             with patch.object(server, "URL", origin):
                 worker = threading.Thread(target=httpd.serve_forever, args=(0.05,), daemon=True)

@@ -12,14 +12,8 @@
     <section id="launchHelp">
       <span class="orb" aria-hidden="true"></span>
       <h1>Open Skydive</h1>
-      <p>
-        On Windows, run <strong>Install.cmd</strong> once, then double-click
-        <strong>Start.cmd</strong>.
-      </p>
-      <p>
-        On Linux, run <strong>bash installer/linux.sh</strong> once and start with
-        <strong>.venv/bin/python -m open_skydive --open</strong>.
-      </p>
+      <p>Run <strong>open-skydive</strong> in a terminal to start the desktop.</p>
+      <p><a href="https://github.com/manncodes/open-skydive#installation">Installation guide</a></p>
       <p>Opening <strong>index.html</strong> by itself only displays this page.</p>
       <a href="http://127.0.0.1:7861/">Open a running desktop &rarr;</a>
     </section>
@@ -185,7 +179,7 @@
           <h3>Model</h3>
           <div class="switch" id="models">
             <button data-quant="Q4">Q4</button><button data-quant="Q5">Q5</button
-            ><button data-quant="Q8">Q8</button>
+            ><button data-quant="Q6">Q6</button><button data-quant="Q8">Q8</button>
           </div>
           <p id="modelHint"></p>
           <h3>Action pace</h3>
@@ -226,7 +220,7 @@
           <hr />
           <h3>Temporary desktop</h3>
           <p>
-            Windows file and clipboard sharing are off. Resetting or powering off erases all guest
+            Host file and clipboard sharing are off. Resetting or powering off erases all guest
             files.
           </p>
           <div class="row">

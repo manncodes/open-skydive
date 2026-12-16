@@ -21,6 +21,16 @@ jobs:
           enable-cache: false
       - name: Recompute the published timings
         run: uv run --no-project --python 3.12 -m benchmarks
+      - name: Install the desktop command
+        run: |
+          uv tool install --python 3.12 .
+          uv tool dir --bin >> "$GITHUB_PATH"
+        shell: bash
+      - name: Check the installed package outside the checkout
+        working-directory: ${{ runner.temp }}
+        run: |
+          open-skydive --help
+          open-skydive setup --tests-only
       - name: Windows setup and tests
         if: runner.os == 'Windows'
         run: .\Install.cmd --tests-only
